@@ -1,0 +1,62 @@
+# docker compose รัน 3 อย่างพร้อมกัน: ฐานข้อมูล (db), API (backend), หน้าเว็บ (frontend)
+# คำสั่ง: docker compose up --build
+# ค่าในรูปแบบ ${ชื่อ} ถูกอ่านจากไฟล์ .env ที่อยู่โฟลเดอร์เดียวกัน
+
+name: coop-kids-app
+
+services:
+  # ---------- 1) ฐานข้อมูล MySQL ----------
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ---------- 2) API ด้วย Express ----------
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      DB_NAME: ${MYSQL_DATABASE}
+      # Prisma ใช้ค่านี้ต่อฐานข้อมูล (db คือชื่อ service ของ MySQL ใน compose)
+      DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change_me_admin}
+      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-3100}
+    ports:
+      - "${BACKEND_PORT:-4100}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ---------- 3) หน้าเว็บด้วย Next.js ----------
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4100}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3100}:3000"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:

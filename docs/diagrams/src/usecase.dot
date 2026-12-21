@@ -1,0 +1,29 @@
+digraph G {
+  graph [rankdir=LR, fontname="Sarabun", fontsize=18, nodesep=0.25, ranksep=1.1, pad=0.3, label="Use Case Diagram: แอปนิทานหยุดจอ", labelloc=t];
+  node [fontname="Sarabun", fontsize=15];
+  edge [arrowhead=none, color="#555555"];
+  parent [shape=none, label="ผู้ปกครอง", image="actor.png", labelloc=b, imagescale=true, width=0.9, height=1.3, fixedsize=true];
+  child  [shape=none, label="เด็ก", image="actor.png", labelloc=b, imagescale=true, width=0.9, height=1.3, fixedsize=true];
+  admin  [shape=none, label="ผู้ดูแลระบบ", image="actor.png", labelloc=b, imagescale=true, width=0.9, height=1.3, fixedsize=true];
+  subgraph cluster_sys {
+    label="ระบบนิทานหยุดจอ"; style=rounded; color="#1F3864"; fontsize=17;
+    node [shape=ellipse, style=filled, fillcolor="#E6F1FB", color="#185FA5"];
+    u1 [label="สมัครและเข้าสู่ระบบ"];
+    u2 [label="จัดการโปรไฟล์ลูก"];
+    u3 [label="ตั้งเวลาใช้จอ"];
+    u4 [label="เปิดห้องและเชื่อมมือถือ"];
+    u5 [label="ปลดล็อกตอนต่อไป"];
+    u6 [label="ดูสรุปการใช้งาน"];
+    c1 [label="เลือกนิทานจากภาพปก"];
+    c2 [label="ฟังนิทาน"];
+    c3 [label="รับภารกิจ"];
+    c4 [label="ทำภารกิจนอกจอ"];
+    a1 [label="จัดการนิทานและตอน"];
+    a2 [label="อัปโหลดภาพและเสียง"];
+    a3 [label="จัดการคลังภารกิจ"];
+  }
+  parent -> {u1 u2 u3 u4 u5 u6};
+  child -> {c1 c2 c3 c4};
+  admin -> {u1 a1 a2 a3};
+  {rank=same; parent; child; admin}
+}

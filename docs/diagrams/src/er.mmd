@@ -1,0 +1,78 @@
+erDiagram
+  parents ||--o{ child_profiles : "มี"
+  parents |o--o{ stories : "เพิ่มนิทานเอง"
+  age_ranges ||--o{ child_profiles : "กำหนดช่วงอายุ"
+  age_ranges ||--o{ stories : "เหมาะกับ"
+  child_profiles ||--o{ rooms : "เปิดห้อง"
+  child_profiles ||--o{ screen_sessions : "บันทึกเวลา"
+  child_profiles ||--o{ mission_logs : "ทำภารกิจ"
+  screen_sessions ||--o{ listen_logs : "ฟังนิทาน"
+  stories ||--|{ story_parts : "แบ่งตอน"
+  story_parts ||--|{ story_scenes : "แบ่งฉาก"
+  missions ||--o{ story_parts : "ผูกกับจุดหยุด"
+  mission_categories ||--o{ missions : "จัดหมวด"
+  story_parts ||--o{ mission_logs : "ถูกบันทึก"
+  story_parts ||--o{ listen_logs : "ถูกฟัง"
+  missions ||--o{ mission_logs : "ถูกบันทึก"
+  parents { int parent_id PK
+    string email
+    string password_hash
+    string role
+    datetime created_at }
+  age_ranges { int age_range_id PK
+    string label
+    int min_age
+    int max_age }
+  child_profiles { int child_id PK
+    int parent_id FK
+    string nickname
+    string avatar
+    int age_range_id FK
+    int session_limit_min }
+  rooms { int room_id PK
+    string room_code
+    int child_id FK
+    string status
+    datetime created_at
+    datetime expires_at }
+  screen_sessions { int session_id PK
+    int child_id FK
+    datetime started_at
+    datetime ended_at
+    string end_reason }
+  stories { int story_id PK
+    int owner_parent_id FK
+    string title
+    string cover_url
+    int age_range_id FK
+    string status }
+  story_parts { int part_id PK
+    int story_id FK
+    int order_no
+    string title
+    int mission_id FK }
+  story_scenes { int scene_id PK
+    int part_id FK
+    int order_no
+    string image_url
+    string audio_url
+    string narration }
+  mission_categories { int category_id PK
+    string name }
+  missions { int mission_id PK
+    int category_id FK
+    string title
+    string voice_url
+    string icon_url
+    int est_minutes }
+  mission_logs { int log_id PK
+    int child_id FK
+    int part_id FK
+    int mission_id FK
+    string status
+    datetime confirmed_at }
+  listen_logs { int listen_id PK
+    int session_id FK
+    int part_id FK
+    datetime started_at
+    datetime finished_at }

@@ -1,0 +1,60 @@
+# coop-kids-app
+
+โปรเจกต์จบสหกิจศึกษา: **ระบบนิทานหยุดจอสำหรับเด็กอนุบาล** (Pause-to-Act Story)
+เว็บแอป 2 หน้าจอ: จอเด็กเล่นนิทานทีละฉาก หยุดจอเมื่อจบตอนให้เด็กทำภารกิจจริง และมือถือผู้ปกครองกดปลดล็อกตอนต่อไป
+
+## Stack
+- Frontend: Next.js 16 + React 19 + TypeScript (พอร์ต 3100)
+- Backend: Express 5 + TypeScript + Prisma 7 + Zod (พอร์ต 4100)
+- Database: MySQL 8.4 (พอร์ต 3307) 12 ตารางตาม ER หลังทำ 3NF ในเอกสาร SA
+- Docker Compose, Vitest + Supertest, GitHub Actions
+
+## เริ่มใช้งานครั้งแรก
+1. คัดลอก `.env.example` เป็น `.env`
+2. ติดตั้ง package (จะรัน `prisma generate` ให้อัตโนมัติ)
+   ```
+   npm install
+   ```
+3. เปิดเฉพาะฐานข้อมูล แล้วสร้างตารางครั้งแรก
+   ```
+   docker compose up -d db
+   ```
+   สร้างไฟล์ `backend/.env` ใส่บรรทัด
+   `DATABASE_URL=mysql://root:change_me_root@localhost:3307/kids_db`
+   แล้วรัน
+   ```
+   npm run db:migrate -w backend -- --name init
+   npm run db:seed -w backend
+   ```
+   คำสั่งแรกสร้างโฟลเดอร์ `backend/prisma/migrations` (ต้อง commit ขึ้น Git ด้วย)
+4. เปิดทั้งระบบ
+   ```
+   docker compose up --build
+   ```
+   backend จะรัน `prisma migrate deploy` ก่อนเปิด API ทุกครั้ง
+5. เปิด http://localhost:3100 (ควรขึ้น "เชื่อมต่อ backend ได้") และตรวจ API ที่ http://localhost:4100/api/health
+
+## คำสั่งที่ใช้บ่อย
+| คำสั่ง | ทำอะไร |
+|---|---|
+| `npm run dev` | รัน backend และ frontend บนเครื่อง (ไม่ใช้ Docker) |
+| `npm test` | รัน Unit Test ของ backend |
+| `npm run db:migrate -w backend -- --name <ชื่อ>` | สร้าง migration ใหม่หลังแก้ `schema.prisma` |
+| `npm run db:seed -w backend` | ใส่ข้อมูลตั้งต้น (ช่วงอายุ หมวดภารกิจ ภารกิจ ผู้ดูแลระบบ นิทานตัวอย่าง) |
+| `npm run db:studio -w backend` | เปิด Prisma Studio ดูข้อมูลในตาราง |
+
+## โครงสร้าง backend
+```
+backend/
+  prisma/schema.prisma      โครงสร้าง 12 ตาราง
+  prisma/seed.ts            ข้อมูลตั้งต้น
+  prisma.config.ts          ตั้งค่า Prisma 7
+  src/db.ts                 Prisma Client (ต่อ MySQL ผ่าน adapter mariadb)
+  src/lib/sessionTime.ts    คำนวณเวลาใช้จอ (นับตามเวลาจริง รวมช่วงหยุด)
+  src/lib/avatars.ts        ตัวละครประจำตัวที่ให้เลือกแทนรูปถ่ายเด็ก
+  src/validation/           ตรวจข้อมูลที่ส่งเข้า API ด้วย Zod
+  tests/                    Unit Test (Vitest)
+```
+
+## ที่จะเพิ่มต่อ
+Socket.IO (จอเด็ก + มือถือผู้ปกครอง), Tailwind, Framer Motion, Playwright

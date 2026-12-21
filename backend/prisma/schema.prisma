@@ -1,0 +1,231 @@
+// โครงสร้างฐานข้อมูลของระบบนิทานหยุดจอ
+// ออกแบบตาม ER-Diagram หลังทำบรรทัดฐาน (3NF) ในเอกสาร SA ทั้งหมด 12 ตาราง
+// ชื่อตารางและคอลัมน์ในฐานข้อมูลใช้ snake_case ตามเอกสาร ส่วนในโค้ดใช้ camelCase
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ---------- ค่าที่เลือกได้ (enum) ----------
+
+enum Role {
+  parent
+  admin
+}
+
+enum RoomStatus {
+  waiting
+  connected
+  closed
+}
+
+enum StoryStatus {
+  draft
+  published
+}
+
+// สาเหตุที่จบรอบการใช้งาน: ครบเวลา / ผู้ปกครองกดจบ / ฟังจบเรื่อง
+enum EndReason {
+  timeout
+  parent_end
+  story_end
+}
+
+enum MissionLogStatus {
+  pending
+  confirmed
+}
+
+// ---------- ตาราง 1: ผู้ปกครอง (และผู้ดูแลระบบ แยกด้วย role) ----------
+model Parent {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique @db.VarChar(100)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         Role     @default(parent)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  children     ChildProfile[]
+  ownStories   Story[]
+
+  @@map("parents")
+}
+
+// ---------- ตาราง 2: โปรไฟล์เด็ก ----------
+// avatar เก็บรหัสตัวละครจากชุดที่ระบบเตรียมไว้ (ไม่เก็บรูปถ่ายของเด็ก)
+model ChildProfile {
+  id              Int      @id @default(autoincrement())
+  parentId        Int      @map("parent_id")
+  nickname        String   @db.VarChar(50)
+  avatar          String   @db.VarChar(30)
+  ageRangeId      Int      @map("age_range_id")
+  sessionLimitMin Int      @default(20) @map("session_limit_min")
+
+  parent      Parent          @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  ageRange    AgeRange        @relation(fields: [ageRangeId], references: [id])
+  rooms       Room[]
+  sessions    ScreenSession[]
+  missionLogs MissionLog[]
+
+  @@index([parentId])
+  @@map("child_profiles")
+}
+
+// ---------- ตาราง 3: ช่วงอายุ (ใช้ร่วมกันระหว่างโปรไฟล์เด็กและนิทาน) ----------
+model AgeRange {
+  id      Int    @id @default(autoincrement())
+  label   String @unique @db.VarChar(20)
+  minAge  Int    @map("min_age")
+  maxAge  Int    @map("max_age")
+
+  children ChildProfile[]
+  stories  Story[]
+
+  @@map("age_ranges")
+}
+
+// ---------- ตาราง 4: ห้องเชื่อมจอเด็กกับมือถือ ----------
+model Room {
+  id        Int        @id @default(autoincrement())
+  roomCode  String     @unique @map("room_code") @db.VarChar(10)
+  childId   Int        @map("child_id")
+  status    RoomStatus @default(waiting)
+  createdAt DateTime   @default(now()) @map("created_at")
+  expiresAt DateTime   @map("expires_at")
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+  @@map("rooms")
+}
+
+// ---------- ตาราง 5: รอบการใช้งาน ----------
+// ไม่เก็บจำนวนนาที (คำนวณจาก startedAt และ endedAt ตอนแสดงสรุป)
+// เวลานับตามเวลาจริง รวมช่วงทำภารกิจและช่วงที่ผู้ปกครองกดหยุดชั่วคราว
+model ScreenSession {
+  id        Int        @id @default(autoincrement())
+  childId   Int        @map("child_id")
+  startedAt DateTime   @default(now()) @map("started_at")
+  endedAt   DateTime?  @map("ended_at")
+  endReason EndReason? @map("end_reason")
+
+  child      ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  listenLogs ListenLog[]
+
+  @@index([childId, startedAt])
+  @@map("screen_sessions")
+}
+
+// ---------- ตาราง 6: นิทาน ----------
+// ownerParentId ว่าง = นิทานของระบบ (ผู้ดูแลระบบเพิ่ม), มีค่า = นิทานที่ผู้ปกครองเพิ่มเอง (FR-13)
+model Story {
+  id            Int         @id @default(autoincrement())
+  ownerParentId Int?        @map("owner_parent_id")
+  title         String      @db.VarChar(100)
+  coverUrl      String      @map("cover_url") @db.VarChar(255)
+  ageRangeId    Int         @map("age_range_id")
+  status        StoryStatus @default(draft)
+
+  owner    Parent?     @relation(fields: [ownerParentId], references: [id], onDelete: Cascade)
+  ageRange AgeRange    @relation(fields: [ageRangeId], references: [id])
+  parts    StoryPart[]
+
+  @@index([ownerParentId])
+  @@map("stories")
+}
+
+// ---------- ตาราง 7: ตอนของนิทาน ----------
+model StoryPart {
+  id        Int    @id @default(autoincrement())
+  storyId   Int    @map("story_id")
+  orderNo   Int    @map("order_no")
+  title     String @db.VarChar(100)
+  missionId Int    @map("mission_id")
+
+  story       Story        @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  mission     Mission      @relation(fields: [missionId], references: [id])
+  scenes      StoryScene[]
+  missionLogs MissionLog[]
+  listenLogs  ListenLog[]
+
+  @@unique([storyId, orderNo])
+  @@map("story_parts")
+}
+
+// ---------- ตาราง 8: ภารกิจ ----------
+model Mission {
+  id         Int    @id @default(autoincrement())
+  categoryId Int    @map("category_id")
+  title      String @db.VarChar(100)
+  voiceUrl   String @map("voice_url") @db.VarChar(255)
+  iconUrl    String @map("icon_url") @db.VarChar(255)
+  estMinutes Int    @default(1) @map("est_minutes")
+
+  category MissionCategory @relation(fields: [categoryId], references: [id])
+  parts    StoryPart[]
+  logs     MissionLog[]
+
+  @@map("missions")
+}
+
+// ---------- ตาราง 9: หมวดภารกิจ ----------
+model MissionCategory {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique @db.VarChar(50)
+  missions Mission[]
+
+  @@map("mission_categories")
+}
+
+// ---------- ตาราง 10: ประวัติภารกิจ ----------
+// missionId เก็บภารกิจที่เด็กทำจริงในวันนั้น (ผู้ดูแลระบบเปลี่ยนภารกิจของตอนได้ภายหลัง)
+model MissionLog {
+  id          Int              @id @default(autoincrement())
+  childId     Int              @map("child_id")
+  partId      Int              @map("part_id")
+  missionId   Int              @map("mission_id")
+  status      MissionLogStatus @default(pending)
+  confirmedAt DateTime?        @map("confirmed_at")
+
+  child   ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  part    StoryPart    @relation(fields: [partId], references: [id], onDelete: Cascade)
+  mission Mission      @relation(fields: [missionId], references: [id])
+
+  @@index([childId])
+  @@map("mission_logs")
+}
+
+// ---------- ตาราง 11: ฉากของนิทาน ----------
+model StoryScene {
+  id        Int     @id @default(autoincrement())
+  partId    Int     @map("part_id")
+  orderNo   Int     @map("order_no")
+  imageUrl  String  @map("image_url") @db.VarChar(255)
+  audioUrl  String  @map("audio_url") @db.VarChar(255)
+  narration String? @db.VarChar(300)
+
+  part StoryPart @relation(fields: [partId], references: [id], onDelete: Cascade)
+
+  @@unique([partId, orderNo])
+  @@map("story_scenes")
+}
+
+// ---------- ตาราง 12: ประวัติการฟัง ----------
+// finishedAt ว่าง = เริ่มฟังแต่ไม่จบตอน (เช่น ผู้ปกครองกดจบรอบก่อน)
+model ListenLog {
+  id         Int       @id @default(autoincrement())
+  sessionId  Int       @map("session_id")
+  partId     Int       @map("part_id")
+  startedAt  DateTime  @default(now()) @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+
+  session ScreenSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  part    StoryPart     @relation(fields: [partId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("listen_logs")
+}

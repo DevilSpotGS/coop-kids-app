@@ -1,0 +1,15 @@
+digraph G {
+  graph [rankdir=LR, fontname="Sarabun", fontsize=18, pad=0.3, nodesep=0.6, ranksep=1.6, label="Context Diagram: แอปนิทานหยุดจอ", labelloc=t];
+  node [fontname="Sarabun", fontsize=15]; edge [fontname="Sarabun", fontsize=13, color="#444444"];
+  P [shape=box, style=filled, fillcolor="#EEEDFE", color="#534AB7", label="ผู้ปกครอง", width=1.6, height=0.8];
+  K [shape=box, style=filled, fillcolor="#E1F5EE", color="#0F6E56", label="เด็ก", width=1.6, height=0.8];
+  A [shape=box, style=filled, fillcolor="#FAEEDA", color="#854F0B", label="ผู้ดูแลระบบ", width=1.6, height=0.8];
+  S [shape=circle, style=filled, fillcolor="#E6F1FB", color="#185FA5", label="0\nระบบ\nนิทานหยุดจอ", width=2.2, fixedsize=true];
+  P -> S [label="ข้อมูลบัญชีและโปรไฟล์ลูก\nเวลาใช้จอต่อรอบ\nรหัสห้อง นิทานที่เลือก\nการยืนยันภารกิจ"];
+  S -> P [label="ภารกิจที่ต้องตรวจ\nสรุปเวลาใช้จอและภารกิจ"];
+  K -> S [label="นิทานที่เลือกจากภาพปก"];
+  S -> K [label="ภาพและเสียงนิทาน\nภารกิจ คำชวนพัก"];
+  A -> S [dir=back, label="รายการนิทานและภารกิจ"];
+  A -> S [label="นิทาน ตอน ภาพ เสียง\nคลังภารกิจ"];
+  {rank=same; P; K}
+}

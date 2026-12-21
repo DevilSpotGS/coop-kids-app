@@ -1,0 +1,44 @@
+digraph G {
+  graph [rankdir=TB, fontname="Sarabun", fontsize=18, pad=0.3, nodesep=0.5, ranksep=0.9, label="DFD Level 0: แอปนิทานหยุดจอ", labelloc=t, splines=true];
+  node [fontname="Sarabun", fontsize=14]; edge [fontname="Sarabun", fontsize=12, color="#444444"];
+  node [shape=box, style=filled, width=1.4, height=0.7];
+  P [fillcolor="#EEEDFE", color="#534AB7", label="ผู้ปกครอง"];
+  K [fillcolor="#E1F5EE", color="#0F6E56", label="เด็ก"];
+  A [fillcolor="#FAEEDA", color="#854F0B", label="ผู้ดูแลระบบ"];
+  node [shape=box, style="rounded,filled", fillcolor="#E6F1FB", color="#185FA5", width=2.0, height=0.8];
+  p1 [label="1.0\nจัดการบัญชี\nและโปรไฟล์"];
+  p2 [label="2.0\nเชื่อมสองจอ"];
+  p3 [label="3.0\nเล่นนิทาน\nและหยุดจอ"];
+  p4 [label="4.0\nยืนยันภารกิจ\nและปลดล็อก"];
+  p5 [label="5.0\nจับเวลาใช้จอ"];
+  p6 [label="6.0\nสรุปการใช้งาน"];
+  p7 [label="7.0\nจัดการเนื้อหา"];
+  node [shape=record, style=filled, fillcolor="#F1EFE8", color="#5F5E5A", width=2.2, height=0.4, fontsize=13];
+  d1 [label="D1|parents"]; d2 [label="D2|child_profiles"]; d3 [label="D3|rooms"];
+  d4 [label="D4|screen_sessions"]; d5 [label="D5|stories / story_parts"];
+  d6 [label="D6|missions"]; d7 [label="D7|mission_logs"];
+
+  P -> p1 [label="ข้อมูลบัญชี โปรไฟล์ลูก\nเวลาใช้จอต่อรอบ"];
+  p1 -> d1; p1 -> d2;
+  P -> p2 [label="รหัสห้อง"];
+  p2 -> d3 [label="ห้อง"];
+  d2 -> p2 [label="โปรไฟล์ลูก"];
+  P -> p3 [label="นิทานที่เลือก"];
+  K -> p3 [label="นิทานที่เลือก"];
+  d5 -> p3 [label="ภาพ เสียง ตอน"];
+  d6 -> p3 [label="ภารกิจ"];
+  p3 -> K [label="ภาพ เสียง ภารกิจ"];
+  p3 -> p4 [label="ภารกิจที่ต้องตรวจ"];
+  p4 -> P [label="ภารกิจที่ต้องตรวจ"];
+  P -> p4 [label="การยืนยันภารกิจ"];
+  p4 -> d7 [label="ผลภารกิจ"];
+  p4 -> p3 [label="ปลดล็อกตอนต่อไป"];
+  d2 -> p5 [label="เวลาต่อรอบ"];
+  p5 -> d4 [label="รอบการใช้งาน"];
+  p5 -> K [label="คำชวนพัก"];
+  d4 -> p6; d7 -> p6;
+  p6 -> P [label="สรุปเวลาใช้จอ\nและภารกิจ"];
+  A -> p7 [label="นิทาน ภาพ เสียง\nภารกิจ"];
+  p7 -> d5; p7 -> d6;
+  p7 -> A [label="รายการนิทาน\nและภารกิจ"];
+}
