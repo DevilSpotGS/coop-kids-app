@@ -10,7 +10,7 @@
 - Docker Compose, Vitest + Supertest, GitHub Actions
 
 ## เริ่มใช้งานครั้งแรก
-1. คัดลอก `.env.example` เป็น `.env`
+1. คัดลอก `.env.example` เป็น `.env` แล้วเปลี่ยนรหัสผ่านและ `JWT_SECRET`
 2. ติดตั้ง package (จะรัน `prisma generate` ให้อัตโนมัติ)
    ```
    npm install
@@ -21,6 +21,7 @@
    ```
    สร้างไฟล์ `backend/.env` ใส่บรรทัด
    `DATABASE_URL=mysql://root:change_me_root@localhost:3307/kids_db`
+   (ถ้าจะรัน backend นอก Docker ให้ใส่ `JWT_SECRET=...` ในไฟล์นี้ด้วย)
    แล้วรัน
    ```
    npm run db:migrate -w backend -- --name init
@@ -52,9 +53,24 @@ backend/
   src/db.ts                 Prisma Client (ต่อ MySQL ผ่าน adapter mariadb)
   src/lib/sessionTime.ts    คำนวณเวลาใช้จอ (นับตามเวลาจริง รวมช่วงหยุด)
   src/lib/avatars.ts        ตัวละครประจำตัวที่ให้เลือกแทนรูปถ่ายเด็ก
+  src/lib/auth.ts           เข้ารหัสรหัสผ่าน (bcrypt) และสร้าง/ตรวจ JWT
+  src/middleware/           requireAuth, requireAdmin
+  src/repositories/         อ่าน/เขียนฐานข้อมูล (test ใช้ตัวจำลองแทนได้)
+  src/routes/               เส้นทาง API
   src/validation/           ตรวจข้อมูลที่ส่งเข้า API ด้วย Zod
   tests/                    Unit Test (Vitest)
 ```
+
+## API ที่มีแล้ว
+| Method | Path | ทำอะไร |
+|---|---|---|
+| GET | `/api/health` | ตรวจว่า API ทำงาน |
+| POST | `/api/auth/register` | สมัครสมาชิก `{ email, password }` (รหัสผ่าน 8–72 ตัว) ได้ 201, อีเมลซ้ำได้ 409 |
+| POST | `/api/auth/login` | เข้าสู่ระบบ ได้ cookie `token` (httpOnly, อายุ 7 วัน), ผิดได้ 401 |
+| POST | `/api/auth/logout` | ออกจากระบบ ล้าง cookie ได้ 204 |
+| GET | `/api/auth/me` | ข้อมูลผู้ใช้ที่เข้าสู่ระบบอยู่ ยังไม่เข้าได้ 401 |
+
+หน้าเว็บต้องเรียก API ด้วย `fetch(url, { credentials: "include" })` เพื่อให้ส่ง cookie ไปด้วย
 
 ## ที่จะเพิ่มต่อ
 Socket.IO (จอเด็ก + มือถือผู้ปกครอง), Tailwind, Framer Motion, Playwright

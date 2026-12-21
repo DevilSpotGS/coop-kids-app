@@ -40,6 +40,10 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change_me_admin}
       CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-3100}
+      # กุญแจเซ็น token เข้าสู่ระบบ (ต้องตั้งใน .env ไม่งั้น compose จะไม่ยอมรัน)
+      JWT_SECRET: ${JWT_SECRET:?กรุณาตั้งค่า JWT_SECRET ในไฟล์ .env}
+      # รันบนเครื่องผ่าน http://localhost จึงยังไม่บังคับ cookie แบบ Secure (เปิดเมื่อขึ้น https)
+      COOKIE_SECURE: "false"
     ports:
       - "${BACKEND_PORT:-4100}:4000"
     depends_on:
