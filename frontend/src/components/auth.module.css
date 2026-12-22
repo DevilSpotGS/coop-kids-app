@@ -1,0 +1,102 @@
+/* หน้าเข้าสู่ระบบและสมัครสมาชิกของผู้ปกครอง ตามแบบ Figma (ภาพที่ 18–19) */
+.page {
+  min-height: 100dvh;
+  background: #f4efe3;
+  color: #2f3a31;
+  display: flex;
+  justify-content: center;
+}
+.card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px 28px 24px;
+  display: flex;
+  flex-direction: column;
+}
+.header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+.title {
+  font-size: 30px;
+  font-weight: 500;
+  margin: 12px 0 4px;
+}
+.subtitle {
+  font-size: 14px;
+  color: #6b736c;
+  margin: 0;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.input {
+  font: inherit;
+  font-weight: 400;
+  padding: 14px 16px;
+  border: 1px solid #ddd6c4;
+  border-radius: 14px;
+  background: #fffdf7;
+  color: inherit;
+}
+.input:focus {
+  outline: 2px solid #7ea486;
+  border-color: transparent;
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: #5b635c;
+}
+.button {
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 14px;
+  border: none;
+  border-radius: 14px;
+  background: #7ea486;
+  color: #fff;
+  box-shadow: 0 4px 0 #5f8467;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.error {
+  background: #fbe9e5;
+  color: #a2412d;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  margin: 0;
+}
+.switch {
+  text-align: center;
+  font-size: 14px;
+  margin: 4px 0 0;
+}
+.switch a {
+  color: #4c6650;
+  font-weight: 700;
+  text-decoration: none;
+}
+.footer {
+  margin-top: auto;
+  padding-top: 48px;
+  text-align: center;
+  font-size: 12px;
+  color: #8a918a;
+}
