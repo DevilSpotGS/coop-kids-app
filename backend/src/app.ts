@@ -2,12 +2,15 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
+import { prismaChildRepository, type ChildRepository } from "./repositories/children.js";
 import { prismaParentRepository, type ParentRepository } from "./repositories/parents.js";
 import { authRouter } from "./routes/auth.js";
+import { ageRangesRouter, childrenRouter } from "./routes/children.js";
 
 // ส่วนที่ต่อฐานข้อมูล ส่งเข้ามาได้ (test ส่งตัวจำลองเข้ามา ตอนรันจริงใช้ Prisma)
 export type AppDeps = {
   parents?: ParentRepository;
+  children?: ChildRepository;
 };
 
 export function createApp(deps: AppDeps = {}) {
@@ -24,6 +27,9 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   app.use("/api/auth", authRouter(deps.parents ?? prismaParentRepository));
+  const children = deps.children ?? prismaChildRepository;
+  app.use("/api/age-ranges", ageRangesRouter(children));
+  app.use("/api/children", childrenRouter(children));
 
   // JSON ที่ส่งมาผิดรูปแบบ ตอบ 400 แทน 500
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {

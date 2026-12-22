@@ -69,6 +69,12 @@ backend/
 | POST | `/api/auth/login` | เข้าสู่ระบบ ได้ cookie `token` (httpOnly, อายุ 7 วัน), ผิดได้ 401 |
 | POST | `/api/auth/logout` | ออกจากระบบ ล้าง cookie ได้ 204 |
 | GET | `/api/auth/me` | ข้อมูลผู้ใช้ที่เข้าสู่ระบบอยู่ ยังไม่เข้าได้ 401 |
+| GET | `/api/age-ranges` | ช่วงอายุสำหรับฟอร์มโปรไฟล์เด็ก |
+| GET | `/api/children` | โปรไฟล์ลูกของผู้ปกครองที่เข้าสู่ระบบ |
+| POST | `/api/children` | สร้างโปรไฟล์ `{ nickname, avatar, ageRangeId, sessionLimitMin }` ได้ 201 |
+| GET/PUT/DELETE | `/api/children/:id` | ดู แก้ไข ลบโปรไฟล์ ของครอบครัวอื่นได้ 403 ไม่มีได้ 404 |
+
+API โปรไฟล์เด็กต้องเข้าสู่ระบบก่อน (ไม่มี cookie ได้ 401) ค่า `avatar` ต้องเป็นหนึ่งใน `rabbit, elephant, owl, bear, cat, turtle` และ `sessionLimitMin` อยู่ระหว่าง 10–60
 
 หน้าเว็บต้องเรียก API ด้วย `fetch(url, { credentials: "include" })` เพื่อให้ส่ง cookie ไปด้วย
 
