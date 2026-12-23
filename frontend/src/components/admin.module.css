@@ -1,0 +1,271 @@
+/* หน้าผู้ดูแลระบบ: จัดการนิทาน (Figma ภาพที่ 25) */
+.page {
+  min-height: 100dvh;
+  background: #efede6;
+  color: #2f3a31;
+  display: flex;
+}
+.sidebar {
+  width: 220px;
+  background: #f8f6ef;
+  border-right: 1px solid #e4dfd2;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+.brand small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: #6b736c;
+}
+.navItem {
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 15px;
+}
+.navActive {
+  background: #e3e9df;
+  font-weight: 600;
+}
+.sidebarFooter {
+  margin-top: auto;
+  font-size: 13px;
+  color: #6b736c;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.main {
+  flex: 1;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.head small {
+  color: #6b736c;
+  font-size: 13px;
+}
+.head h1 {
+  margin: 2px 0 0;
+  font-size: 28px;
+  font-weight: 500;
+}
+.panel {
+  background: #fffdf7;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(60, 60, 40, 0.05);
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 400;
+  color: #8a918a;
+  padding: 8px 10px;
+  border-bottom: 1px solid #eee8da;
+}
+.table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #f1ece0;
+  vertical-align: middle;
+}
+.rowLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+.thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #e3e9df;
+  flex-shrink: 0;
+}
+.badge {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ece9df;
+  color: #6b736c;
+}
+.badgeLive {
+  background: #e3efe2;
+  color: #4c6650;
+}
+.button {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 12px;
+  background: #7ea486;
+  color: #fff;
+  box-shadow: 0 3px 0 #5f8467;
+  cursor: pointer;
+  text-decoration: none;
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ghost {
+  font: inherit;
+  padding: 8px 14px;
+  border: 1px solid #ddd6c4;
+  border-radius: 12px;
+  background: #fffdf7;
+  color: #4c6650;
+  cursor: pointer;
+  text-decoration: none;
+}
+.danger {
+  font: inherit;
+  padding: 8px 14px;
+  border: 1px solid #e3b8ad;
+  border-radius: 12px;
+  background: transparent;
+  color: #a2412d;
+  cursor: pointer;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.input {
+  font: inherit;
+  font-weight: 400;
+  padding: 10px 12px;
+  border: 1px solid #ddd6c4;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+}
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.partItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid #eee8da;
+  cursor: pointer;
+  background: #fff;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+.partActive {
+  border-color: #7ea486;
+  background: #f1f6ee;
+}
+.partNo {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e3e9df;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #4c6650;
+  flex-shrink: 0;
+}
+.scene {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #eee8da;
+  border-radius: 14px;
+}
+.sceneImg {
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #e3e9df;
+}
+.drop {
+  display: block;
+  border: 1.5px dashed #cfc8b5;
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+  font-size: 13px;
+  color: #6b736c;
+  background: #fbfaf5;
+}
+.error {
+  background: #fbe9e5;
+  color: #a2412d;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  margin: 0;
+}
+.ok {
+  background: #e3efe2;
+  color: #3f5c43;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  margin: 0;
+}
+.muted {
+  color: #6b736c;
+  font-size: 13px;
+  margin: 0;
+}
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}

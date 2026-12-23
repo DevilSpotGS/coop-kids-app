@@ -1,41 +1,74 @@
 "use client";
 
-// หน้าแรกของผู้ปกครองหลังเข้าสู่ระบบ (ชั่วคราว: หน้าโปรไฟล์ลูกจะมาแทนใน S1-04)
-// ถ้ายังไม่เข้าสู่ระบบจะพากลับไปหน้าเข้าสู่ระบบ (TC-04)
-import { useRouter } from "next/navigation";
+// หน้าแรกของผู้ปกครอง: รายการโปรไฟล์ลูก (S1-04, FR-02)
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import styles from "@/components/auth.module.css";
-import { Owl } from "@/components/Owl";
-import { api, type User } from "@/lib/api";
+import styles from "@/components/parent.module.css";
+import { Avatar } from "@/components/Avatar";
+import { api, type AgeRange, type Child } from "@/lib/api";
+import { useUser } from "@/lib/useUser";
 
 export default function ParentHome() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { user, logout } = useUser();
+  const [children, setChildren] = useState<Child[] | null>(null);
+  const [ageRanges, setAgeRanges] = useState<AgeRange[]>([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    api<{ user: User }>("/api/auth/me")
-      .then((data) => setUser(data.user))
-      .catch(() => router.replace("/login"));
-  }, [router]);
-
-  async function logout() {
-    await api("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    router.replace("/login");
-  }
+    if (!user) return;
+    Promise.all([api<{ children: Child[] }>("/api/children"), api<{ ageRanges: AgeRange[] }>("/api/age-ranges")])
+      .then(([c, a]) => {
+        setChildren(c.children);
+        setAgeRanges(a.ageRanges);
+      })
+      .catch(() => setError("โหลดโปรไฟล์ไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง"));
+  }, [user]);
 
   if (!user) return <main className={styles.page} />;
 
+  const ageLabel = (id: number) => ageRanges.find((a) => a.id === id)?.label ?? "";
+
   return (
     <main className={styles.page}>
-      <div className={styles.card}>
-        <header className={styles.header}>
-          <Owl size={90} />
-          <h1 className={styles.title}>สวัสดีครับ</h1>
-          <p className={styles.subtitle}>{user.email}</p>
-        </header>
-        <button className={styles.button} type="button" onClick={logout}>
-          ออกจากระบบ
-        </button>
+      <div className={styles.wrap}>
+        <div className={styles.topbar}>
+          <span style={{ width: 40 }} />
+          <h1>โปรไฟล์ลูก</h1>
+          <button className={styles.textButton} type="button" onClick={logout}>
+            ออกจากระบบ
+          </button>
+        </div>
+        <p className={styles.muted} style={{ textAlign: "center" }}>
+          {user.email}
+        </p>
+
+        {error && <p className={styles.error}>{error}</p>}
+
+        {children?.length === 0 && (
+          <div className={styles.empty}>
+            <p style={{ margin: "0 0 4px", fontWeight: 600 }}>ยังไม่มีโปรไฟล์ลูก</p>
+            <p className={styles.muted}>เพิ่มโปรไฟล์ให้ลูกก่อนเริ่มฟังนิทาน</p>
+          </div>
+        )}
+
+        {children?.map((c) => (
+          <Link key={c.id} href={`/parent/children/${c.id}`} className={styles.card}>
+            <Avatar id={c.avatar} />
+            <div className={styles.cardBody}>
+              <p className={styles.cardName}>{c.nickname}</p>
+              <p className={styles.muted}>
+                {ageLabel(c.ageRangeId)} · ครั้งละ {c.sessionLimitMin} นาที
+              </p>
+            </div>
+            <span className={styles.chevron} aria-hidden="true">
+              ›
+            </span>
+          </Link>
+        ))}
+
+        <Link href="/parent/children/new" className={styles.button}>
+          + เพิ่มโปรไฟล์ลูก
+        </Link>
       </div>
     </main>
   );

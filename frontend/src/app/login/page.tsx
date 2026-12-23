@@ -20,8 +20,9 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      await api<{ user: User }>("/api/auth/login", { method: "POST", body: { email, password } });
-      router.push("/parent");
+      const { user } = await api<{ user: User }>("/api/auth/login", { method: "POST", body: { email, password } });
+      // ผู้ดูแลระบบไปหน้าจัดการนิทาน ผู้ปกครองไปหน้าโปรไฟล์ลูก
+      router.push(user.role === "admin" ? "/admin/stories" : "/parent");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "เกิดข้อผิดพลาด");
       setLoading(false);

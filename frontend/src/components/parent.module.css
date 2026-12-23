@@ -1,0 +1,203 @@
+/* หน้าผู้ปกครอง: รายการโปรไฟล์ลูก และฟอร์มตั้งค่าโปรไฟล์ (Figma ภาพที่ 24) */
+.page {
+  min-height: 100dvh;
+  background: #f4efe3;
+  color: #2f3a31;
+  display: flex;
+  justify-content: center;
+}
+.wrap {
+  width: 100%;
+  max-width: 480px;
+  padding: 20px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.topbar h1 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+  flex: 1;
+  text-align: center;
+}
+.iconButton {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: #e3e9df;
+  color: #4c6650;
+  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.textButton {
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid #ddd6c4;
+  background: #fffdf7;
+  border-radius: 999px;
+  padding: 6px 14px;
+  color: #4c6650;
+  cursor: pointer;
+}
+.muted {
+  color: #6b736c;
+  font-size: 14px;
+  margin: 0;
+}
+.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #fffdf7;
+  border-radius: 20px;
+  padding: 16px;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: 0 2px 8px rgba(60, 60, 40, 0.06);
+}
+.cardBody {
+  flex: 1;
+}
+.cardName {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+.chevron {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e3e9df;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #4c6650;
+}
+.empty {
+  text-align: center;
+  padding: 32px 16px;
+  background: #fffdf7;
+  border-radius: 20px;
+}
+.button {
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 14px;
+  border: none;
+  border-radius: 14px;
+  background: #7ea486;
+  color: #fff;
+  box-shadow: 0 4px 0 #5f8467;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.danger {
+  font: inherit;
+  font-size: 15px;
+  padding: 12px;
+  border: 1px solid #e3b8ad;
+  border-radius: 14px;
+  background: transparent;
+  color: #a2412d;
+  cursor: pointer;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.input {
+  font: inherit;
+  font-weight: 400;
+  padding: 14px 16px;
+  border: 1px solid #ddd6c4;
+  border-radius: 14px;
+  background: #fffdf7;
+  color: inherit;
+}
+.avatarGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.avatarOption {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: #fffdf7;
+  padding: 10px 4px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: inherit;
+}
+.avatarSelected {
+  border-color: #7ea486;
+  background: #eef3ea;
+}
+.sliderBox {
+  background: #fffdf7;
+  border: 1px solid #ddd6c4;
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.sliderHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.slider {
+  width: 100%;
+  accent-color: #7ea486;
+  margin: 10px 0 4px;
+}
+.sliderScale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #8a918a;
+}
+.hint {
+  background: #e4ecf4;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #4a5a6a;
+}
+.error {
+  background: #fbe9e5;
+  color: #a2412d;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  margin: 0;
+}

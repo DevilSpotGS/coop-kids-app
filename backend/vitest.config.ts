@@ -7,6 +7,6 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     environment: "node",
     // ค่าที่ใช้เฉพาะตอนรัน test (ไม่ใช่ค่าจริง)
-    env: { JWT_SECRET: "test-only-secret" },
+    env: { JWT_SECRET: "test-only-secret", UPLOAD_DIR: "uploads-test" },
   },
 });

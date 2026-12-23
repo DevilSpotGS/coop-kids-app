@@ -74,6 +74,18 @@ backend/
 | POST | `/api/children` | สร้างโปรไฟล์ `{ nickname, avatar, ageRangeId, sessionLimitMin }` ได้ 201 |
 | GET/PUT/DELETE | `/api/children/:id` | ดู แก้ไข ลบโปรไฟล์ ของครอบครัวอื่นได้ 403 ไม่มีได้ 404 |
 
+| GET/POST | `/api/admin/stories` | (admin) รายการนิทาน / สร้างนิทาน `{ title, coverUrl, ageRangeId, status }` |
+| GET/PUT/DELETE | `/api/admin/stories/:id` | (admin) ดูพร้อมตอนและฉาก / แก้ไข (เผยแพร่ได้เมื่อทุกตอนมีฉาก) / ลบ |
+| POST | `/api/admin/stories/:id/parts` | (admin) เพิ่มตอนต่อท้าย `{ title, missionId }` |
+| PUT/DELETE | `/api/admin/parts/:id` | (admin) แก้ไข / ลบตอน |
+| POST | `/api/admin/parts/:id/scenes` | (admin) เพิ่มฉากต่อท้าย `{ imageUrl, audioUrl, narration? }` |
+| PUT/DELETE | `/api/admin/scenes/:id` | (admin) แก้ไข / ลบฉาก |
+| GET | `/api/admin/missions` | (admin) รายการภารกิจสำหรับผูกท้ายตอน |
+| POST | `/api/uploads` | (admin) อัปโหลดไฟล์ในช่อง `file` รับ PNG, JPG, WEBP, MP3, M4A, OGG, WAV ไม่เกิน 10 MB ได้ `{ url }` |
+| GET | `/uploads/<ชื่อไฟล์>` | เปิดไฟล์ที่อัปโหลดแล้ว |
+
+ใน Docker ไฟล์ที่อัปโหลดเก็บใน volume `uploads_data` จึงยังอยู่หลังรีสตาร์ตคอนเทนเนอร์
+
 API โปรไฟล์เด็กต้องเข้าสู่ระบบก่อน (ไม่มี cookie ได้ 401) ค่า `avatar` ต้องเป็นหนึ่งใน `rabbit, elephant, owl, bear, cat, turtle` และ `sessionLimitMin` อยู่ระหว่าง 10–60
 
 หน้าเว็บต้องเรียก API ด้วย `fetch(url, { credentials: "include" })` เพื่อให้ส่ง cookie ไปด้วย

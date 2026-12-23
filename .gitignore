@@ -14,6 +14,10 @@ frontend/next-env.d.ts
 backend/.env
 frontend/.env.local
 
+# ไฟล์ที่อัปโหลดตอนรัน backend นอก Docker และตอนรัน test
+backend/uploads/
+backend/uploads-test/
+
 # อื่นๆ
 .DS_Store
 npm-debug.log*

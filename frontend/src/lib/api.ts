@@ -34,3 +34,43 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   }
   return data as T;
 }
+
+export type Child = {
+  id: number;
+  nickname: string;
+  avatar: string;
+  ageRangeId: number;
+  sessionLimitMin: number;
+};
+
+export type AgeRange = { id: number; label: string; minAge: number; maxAge: number };
+
+export type ChildInput = Omit<Child, "id">;
+
+// ไฟล์ที่อัปโหลดเก็บอยู่ที่ backend (/uploads/...) ต้องเติมที่อยู่ backend ก่อนแสดง
+export function fileUrl(url: string) {
+  return url.startsWith("/uploads/") ? `${API_URL}${url}` : url;
+}
+
+// อัปโหลดภาพหรือเสียง (เฉพาะ admin) คืนที่อยู่ไฟล์ /uploads/...
+export async function uploadFile(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/uploads`, { method: "POST", credentials: "include", body: form });
+  } catch {
+    throw new ApiError(0, "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.error ?? "อัปโหลดไม่สำเร็จ");
+  return data.url as string;
+}
+
+export type StoryStatus = "draft" | "published";
+export type Scene = { id: number; partId: number; orderNo: number; imageUrl: string; audioUrl: string; narration: string | null };
+export type Part = { id: number; storyId: number; orderNo: number; title: string; missionId: number; scenes: Scene[] };
+export type Story = { id: number; title: string; coverUrl: string; ageRangeId: number; status: StoryStatus };
+export type StorySummary = Story & { partCount: number };
+export type StoryDetail = Story & { parts: Part[] };
+export type Mission = { id: number; title: string; categoryId: number; categoryName: string; estMinutes: number };

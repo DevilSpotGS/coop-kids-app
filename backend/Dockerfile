@@ -22,6 +22,8 @@ COPY prisma ./prisma
 COPY prisma.config.ts ./
 RUN npm install --omit=dev
 COPY --from=build /app/dist ./dist
+# โฟลเดอร์เก็บไฟล์ที่อัปโหลด ให้ผู้ใช้ node เขียนได้
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
 USER node
 EXPOSE 4000
 # อัปเดตโครงสร้างตารางตาม migration ล่าสุดก่อนเปิด API

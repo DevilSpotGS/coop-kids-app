@@ -4,13 +4,17 @@ import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { prismaChildRepository, type ChildRepository } from "./repositories/children.js";
 import { prismaParentRepository, type ParentRepository } from "./repositories/parents.js";
+import { prismaStoryRepository, type StoryRepository } from "./repositories/stories.js";
+import { adminStoriesRouter } from "./routes/adminStories.js";
 import { authRouter } from "./routes/auth.js";
 import { ageRangesRouter, childrenRouter } from "./routes/children.js";
+import { uploadDir, uploadsRouter } from "./routes/uploads.js";
 
 // ส่วนที่ต่อฐานข้อมูล ส่งเข้ามาได้ (test ส่งตัวจำลองเข้ามา ตอนรันจริงใช้ Prisma)
 export type AppDeps = {
   parents?: ParentRepository;
   children?: ChildRepository;
+  stories?: StoryRepository;
 };
 
 export function createApp(deps: AppDeps = {}) {
@@ -30,6 +34,10 @@ export function createApp(deps: AppDeps = {}) {
   const children = deps.children ?? prismaChildRepository;
   app.use("/api/age-ranges", ageRangesRouter(children));
   app.use("/api/children", childrenRouter(children));
+  app.use("/api/admin", adminStoriesRouter(deps.stories ?? prismaStoryRepository));
+  app.use("/api/uploads", uploadsRouter());
+  // ไฟล์ภาพและเสียงที่อัปโหลดแล้ว เปิดดูได้ที่ /uploads/<ชื่อไฟล์>
+  app.use("/uploads", express.static(uploadDir(), { fallthrough: false, maxAge: "7d" }));
 
   // JSON ที่ส่งมาผิดรูปแบบ ตอบ 400 แทน 500
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
