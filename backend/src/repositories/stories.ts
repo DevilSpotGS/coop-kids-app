@@ -16,6 +16,12 @@ export type StorySummary = StoryRecord & { partCount: number };
 export type StoryDetail = StoryRecord & { parts: PartWithScenes[] };
 export type MissionRecord = { id: number; title: string; categoryId: number; categoryName: string; estMinutes: number };
 
+// ข้อมูลสำหรับจอเด็ก (S2-02, S2-03): เฉพาะนิทานที่เผยแพร่แล้ว
+export type PlayableMission = { id: number; title: string; voiceUrl: string; iconUrl: string; estMinutes: number };
+export type PlayablePart = { id: number; orderNo: number; title: string; mission: PlayableMission; scenes: SceneRecord[] };
+export type PlayableStory = Pick<StoryRecord, "id" | "title" | "coverUrl" | "ageRangeId"> & { parts: PlayablePart[] };
+export type StoryCard = Pick<StoryRecord, "id" | "title" | "coverUrl" | "ageRangeId"> & { partCount: number };
+
 export interface StoryRepository {
   // นิทานของระบบ (ผู้ดูแลระบบสร้าง ownerParentId เป็น null)
   listSystemStories(): Promise<StorySummary[]>;
@@ -35,6 +41,10 @@ export interface StoryRepository {
   addScene(partId: number, data: SceneInput): Promise<SceneRecord>;
   updateScene(id: number, data: SceneInput): Promise<SceneRecord>;
   deleteScene(id: number): Promise<void>;
+
+  // นิทานที่เผยแพร่แล้วที่ผู้ปกครองคนนี้เห็นได้: นิทานของระบบ และนิทานของครอบครัวตัวเอง (FR-13)
+  listPublished(parentId: number): Promise<StoryCard[]>;
+  getPlayable(id: number, parentId: number): Promise<PlayableStory | null>;
 
   listMissions(): Promise<MissionRecord[]>;
   missionExists(id: number): Promise<boolean>;
@@ -106,6 +116,36 @@ export const prismaStoryRepository: StoryRepository = {
   },
   async deleteScene(id) {
     await (await db()).storyScene.delete({ where: { id } });
+  },
+
+  async listPublished(parentId) {
+    const rows = await (await db()).story.findMany({
+      where: { status: "published", OR: [{ ownerParentId: null }, { ownerParentId: parentId }] },
+      orderBy: { id: "asc" },
+      select: { id: true, title: true, coverUrl: true, ageRangeId: true, _count: { select: { parts: true } } },
+    });
+    return rows.map(({ _count, ...s }) => ({ ...s, partCount: _count.parts }));
+  },
+  async getPlayable(id, parentId) {
+    return (await db()).story.findFirst({
+      where: { id, status: "published", OR: [{ ownerParentId: null }, { ownerParentId: parentId }] },
+      select: {
+        id: true,
+        title: true,
+        coverUrl: true,
+        ageRangeId: true,
+        parts: {
+          orderBy: byOrder,
+          select: {
+            id: true,
+            orderNo: true,
+            title: true,
+            mission: { select: { id: true, title: true, voiceUrl: true, iconUrl: true, estMinutes: true } },
+            scenes: { orderBy: byOrder },
+          },
+        },
+      },
+    });
   },
 
   async listMissions() {

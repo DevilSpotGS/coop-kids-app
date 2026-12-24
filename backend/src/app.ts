@@ -6,6 +6,7 @@ import { prismaChildRepository, type ChildRepository } from "./repositories/chil
 import { prismaParentRepository, type ParentRepository } from "./repositories/parents.js";
 import { prismaStoryRepository, type StoryRepository } from "./repositories/stories.js";
 import { adminStoriesRouter } from "./routes/adminStories.js";
+import { storiesRouter } from "./routes/stories.js";
 import { authRouter } from "./routes/auth.js";
 import { ageRangesRouter, childrenRouter } from "./routes/children.js";
 import { uploadDir, uploadsRouter } from "./routes/uploads.js";
@@ -34,7 +35,9 @@ export function createApp(deps: AppDeps = {}) {
   const children = deps.children ?? prismaChildRepository;
   app.use("/api/age-ranges", ageRangesRouter(children));
   app.use("/api/children", childrenRouter(children));
-  app.use("/api/admin", adminStoriesRouter(deps.stories ?? prismaStoryRepository));
+  const stories = deps.stories ?? prismaStoryRepository;
+  app.use("/api/stories", storiesRouter(stories));
+  app.use("/api/admin", adminStoriesRouter(stories));
   app.use("/api/uploads", uploadsRouter());
   // ไฟล์ภาพและเสียงที่อัปโหลดแล้ว เปิดดูได้ที่ /uploads/<ชื่อไฟล์>
   app.use("/uploads", express.static(uploadDir(), { fallthrough: false, maxAge: "7d" }));

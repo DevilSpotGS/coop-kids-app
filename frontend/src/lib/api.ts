@@ -74,3 +74,9 @@ export type Story = { id: number; title: string; coverUrl: string; ageRangeId: n
 export type StorySummary = Story & { partCount: number };
 export type StoryDetail = Story & { parts: Part[] };
 export type Mission = { id: number; title: string; categoryId: number; categoryName: string; estMinutes: number };
+
+// ข้อมูลนิทานสำหรับจอเด็ก (เฉพาะที่เผยแพร่แล้ว)
+export type StoryCard = { id: number; title: string; coverUrl: string; ageRangeId: number; partCount: number };
+export type PlayableMission = { id: number; title: string; voiceUrl: string; iconUrl: string; estMinutes: number };
+export type PlayablePart = { id: number; orderNo: number; title: string; mission: PlayableMission; scenes: Scene[] };
+export type PlayableStory = { id: number; title: string; coverUrl: string; ageRangeId: number; parts: PlayablePart[] };

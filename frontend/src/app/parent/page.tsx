@@ -69,6 +69,11 @@ export default function ParentHome() {
         <Link href="/parent/children/new" className={styles.button}>
           + เพิ่มโปรไฟล์ลูก
         </Link>
+        {children && children.length > 0 && (
+          <Link href="/play" className={styles.textButton} style={{ textAlign: "center", padding: 12 }}>
+            เปิดจอเด็ก (เลือกโปรไฟล์และฟังนิทาน)
+          </Link>
+        )}
       </div>
     </main>
   );

@@ -65,6 +65,12 @@ function memoryStories() {
     async deleteScene(id) {
       scenes.splice(scenes.findIndex((c) => c.id === id), 1);
     },
+    async listPublished() {
+      return [];
+    },
+    async getPlayable() {
+      return null;
+    },
     async listMissions() {
       return [{ id: 1, title: "กระโดดเหมือนกระต่าย 5 ครั้ง", categoryId: 1, categoryName: "ขยับร่างกาย", estMinutes: 1 }];
     },
