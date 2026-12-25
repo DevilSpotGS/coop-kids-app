@@ -56,6 +56,12 @@ async function main() {
   });
 
   // ---------- นิทานตัวอย่าง: กระต่ายหาแครอท 3 ตอน ตอนละ 2 ฉาก ----------
+  // ภาพและเสียงอยู่ที่ frontend/public/media (บทนิทานฉบับเต็มอยู่ที่ docs/story-rabbit.md)
+  const narrations = [
+    ["เช้าวันนี้ แดดอุ่นสดใส เจ้ากระต่ายน้อยตื่นนอน แล้วยืดตัวสูงๆ", "ท้องของกระต่ายร้องจ๊อกๆ หิวจังเลย กระต่ายอยากกินแครอทหวานๆ"],
+    ["กระต่ายวิ่งไปที่แปลงผัก แต่แครอทหายไปหมดเลย", "รอบแปลงผักมีของเล่นตกอยู่เต็มไปหมด กระต่ายมองหาแครอทไม่เจอ"],
+    ["เพื่อนช้างเดินมา แล้วใช้งวงยาวๆ ชี้ไปที่พุ่มไม้", "หลังพุ่มไม้มีแครอทหัวใหญ่ กระต่ายกับช้างแบ่งกันกินอย่างมีความสุข"],
+  ];
   const title = "กระต่ายหาแครอท";
   let story = await prisma.story.findFirst({ where: { title, ownerParentId: null } });
   if (!story) {
@@ -77,13 +83,24 @@ async function main() {
                 orderNo: s,
                 imageUrl: `/media/stories/rabbit/p${p.orderNo}s${s}.png`,
                 audioUrl: `/media/stories/rabbit/p${p.orderNo}s${s}.mp3`,
-                narration: s === 1 ? "เจ้ากระต่ายออกตามหาแครอทในสวน..." : null,
+                narration: narrations[p.orderNo - 1][s - 1],
               })),
             },
           })),
         },
       },
     });
+  }
+
+  // ฐานข้อมูลที่ seed ไว้ก่อนหน้า: อัปเดตคำบรรยายของแต่ละฉากให้ตรงกับบทล่าสุด
+  const parts = await prisma.storyPart.findMany({ where: { storyId: story.id }, include: { scenes: true } });
+  for (const part of parts) {
+    for (const scene of part.scenes) {
+      const text = narrations[part.orderNo - 1]?.[scene.orderNo - 1];
+      if (text && scene.narration !== text) {
+        await prisma.storyScene.update({ where: { id: scene.id }, data: { narration: text } });
+      }
+    }
   }
 
   console.log("seed เสร็จแล้ว: ช่วงอายุ 3, หมวดภารกิจ 3, ภารกิจ 3, ผู้ดูแลระบบ 1, นิทานตัวอย่าง 1 เรื่อง");
