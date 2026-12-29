@@ -55,6 +55,21 @@ async function main() {
     create: { email: adminEmail, passwordHash: await bcrypt.hash(adminPassword, 10), role: "admin" },
   });
 
+  // ---------- บัญชีผู้ปกครองสำหรับทดสอบ 2 บัญชี (ใช้กับ TC-07, TC-26 และ Playwright) ----------
+  // ไม่สร้างเมื่อตั้ง SEED_TEST_PARENTS=false (เช่น ตอนติดตั้งใช้งานจริง)
+  let testParents = 0;
+  if (process.env.SEED_TEST_PARENTS !== "false") {
+    const testPassword = process.env.TEST_PARENT_PASSWORD ?? "password123";
+    for (const email of ["parent1@example.com", "parent2@example.com"]) {
+      await prisma.parent.upsert({
+        where: { email },
+        update: {},
+        create: { email, passwordHash: await bcrypt.hash(testPassword, 10), role: "parent" },
+      });
+      testParents++;
+    }
+  }
+
   // ---------- นิทานตัวอย่าง: กระต่ายหาแครอท 3 ตอน ตอนละ 2 ฉาก ----------
   // ภาพและเสียงอยู่ที่ frontend/public/media (บทนิทานฉบับเต็มอยู่ที่ docs/story-rabbit.md)
   const narrations = [
@@ -103,7 +118,7 @@ async function main() {
     }
   }
 
-  console.log("seed เสร็จแล้ว: ช่วงอายุ 3, หมวดภารกิจ 3, ภารกิจ 3, ผู้ดูแลระบบ 1, นิทานตัวอย่าง 1 เรื่อง");
+  console.log(`seed เสร็จแล้ว: ช่วงอายุ 3, หมวดภารกิจ 3, ภารกิจ 3, ผู้ดูแลระบบ 1, ผู้ปกครองทดสอบ ${testParents}, นิทานตัวอย่าง 1 เรื่อง`);
 }
 
 main()

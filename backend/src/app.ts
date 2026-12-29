@@ -4,11 +4,13 @@ import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { prismaChildRepository, type ChildRepository } from "./repositories/children.js";
 import { prismaParentRepository, type ParentRepository } from "./repositories/parents.js";
+import { prismaRoomRepository, type RoomRepository } from "./repositories/rooms.js";
 import { prismaStoryRepository, type StoryRepository } from "./repositories/stories.js";
 import { adminStoriesRouter } from "./routes/adminStories.js";
 import { storiesRouter } from "./routes/stories.js";
 import { authRouter } from "./routes/auth.js";
 import { ageRangesRouter, childrenRouter } from "./routes/children.js";
+import { roomsRouter } from "./routes/rooms.js";
 import { uploadDir, uploadsRouter } from "./routes/uploads.js";
 
 // ส่วนที่ต่อฐานข้อมูล ส่งเข้ามาได้ (test ส่งตัวจำลองเข้ามา ตอนรันจริงใช้ Prisma)
@@ -16,6 +18,8 @@ export type AppDeps = {
   parents?: ParentRepository;
   children?: ChildRepository;
   stories?: StoryRepository;
+  rooms?: RoomRepository;
+  now?: () => Date;
 };
 
 export function createApp(deps: AppDeps = {}) {
@@ -35,6 +39,7 @@ export function createApp(deps: AppDeps = {}) {
   const children = deps.children ?? prismaChildRepository;
   app.use("/api/age-ranges", ageRangesRouter(children));
   app.use("/api/children", childrenRouter(children));
+  app.use("/api/rooms", roomsRouter(deps.rooms ?? prismaRoomRepository, children, deps.now));
   const stories = deps.stories ?? prismaStoryRepository;
   app.use("/api/stories", storiesRouter(stories));
   app.use("/api/admin", adminStoriesRouter(stories));

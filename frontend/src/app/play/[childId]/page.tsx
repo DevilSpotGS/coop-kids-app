@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import styles from "@/components/kid.module.css";
 import { Avatar } from "@/components/Avatar";
+import { useKidRoom } from "@/components/KidRoom";
+import { PairingCard } from "@/components/PairingCard";
 import { KidBar } from "@/components/KidBar";
 import { api, fileUrl, type Child, type StoryCard } from "@/lib/api";
 import { useUser } from "@/lib/useUser";
@@ -13,6 +15,7 @@ import { useUser } from "@/lib/useUser";
 export default function ChooseStory() {
   const { childId } = useParams<{ childId: string }>();
   const { user } = useUser();
+  const room = useKidRoom();
   const [child, setChild] = useState<Child | null>(null);
   const [stories, setStories] = useState<StoryCard[] | null>(null);
   const [error, setError] = useState("");
@@ -42,6 +45,13 @@ export default function ChooseStory() {
           }
         />
         {error && <p className={styles.error}>{error}</p>}
+        {room.error && <p className={styles.error}>{room.error}</p>}
+        {room.roomCode && !room.phoneConnected && <PairingCard roomCode={room.roomCode} compact />}
+        {room.phoneConnected && (
+          <p data-testid="phone-connected" style={{ margin: 0, textAlign: "center", color: "#4c6650" }}>
+            ● เชื่อมต่อมือถือผู้ปกครองแล้ว เลือกนิทานได้จากจอนี้หรือจากมือถือ
+          </p>
+        )}
         <div className={styles.covers}>
           {stories?.map((s) => (
             <Link key={s.id} href={`/play/${childId}/stories/${s.id}`} className={styles.cover} aria-label={`ฟังนิทาน ${s.title}`}>

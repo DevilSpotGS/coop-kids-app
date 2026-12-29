@@ -21,8 +21,10 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const { user } = await api<{ user: User }>("/api/auth/login", { method: "POST", body: { email, password } });
-      // ผู้ดูแลระบบไปหน้าจัดการนิทาน ผู้ปกครองไปหน้าโปรไฟล์ลูก
-      router.push(user.role === "admin" ? "/admin/stories" : "/parent");
+      // กลับไปหน้าที่ต้องการก่อนเข้าสู่ระบบ (ถ้ามี) ไม่งั้นผู้ดูแลระบบไปหน้าจัดการนิทาน ผู้ปกครองไปหน้าโปรไฟล์ลูก
+      const next = new URLSearchParams(window.location.search).get("next");
+      const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+      router.push(safeNext ?? (user.role === "admin" ? "/admin/stories" : "/parent"));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "เกิดข้อผิดพลาด");
       setLoading(false);

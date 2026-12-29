@@ -1,0 +1,183 @@
+/* มือถือผู้ปกครอง: เชื่อมต่อจอเด็ก และควบคุมนิทาน (Figma ภาพที่ 20–22) */
+.page {
+  min-height: 100dvh;
+  background: #f4efe3;
+  color: #2f3a31;
+  display: flex;
+  justify-content: center;
+}
+.wrap {
+  width: 100%;
+  max-width: 440px;
+  padding: 18px 18px 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+  text-align: center;
+}
+.pill {
+  align-self: center;
+  background: #e3ece0;
+  color: #4c6650;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+.pill::before {
+  content: "● ";
+  color: #5f8467;
+}
+.card {
+  background: #fffdf7;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 2px 8px rgba(60, 60, 40, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.option {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  background: #fffdf7;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  padding: 10px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(60, 60, 40, 0.06);
+}
+.selected {
+  border-color: #7ea486;
+}
+.thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: #e3e9df;
+  flex-shrink: 0;
+}
+.muted {
+  color: #6b736c;
+  font-size: 13px;
+  margin: 0;
+}
+.section {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 6px 0 0;
+}
+.codeInput {
+  font: inherit;
+  font-size: 28px;
+  letter-spacing: 8px;
+  text-align: center;
+  padding: 12px;
+  border: 1px solid #ddd6c4;
+  border-radius: 14px;
+  background: #fff;
+  width: 100%;
+  box-sizing: border-box;
+}
+.bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 18px 20px;
+  background: linear-gradient(transparent, #f4efe3 30%);
+  display: flex;
+  justify-content: center;
+}
+.bottomInner {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  gap: 10px;
+}
+.button {
+  font: inherit;
+  flex: 1;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 16px;
+  border: none;
+  border-radius: 16px;
+  background: #7ea486;
+  color: #fff;
+  box-shadow: 0 4px 0 #5f8467;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.secondary {
+  font: inherit;
+  flex: 1;
+  font-size: 17px;
+  padding: 16px;
+  border: 1px solid #ddd6c4;
+  border-radius: 16px;
+  background: #f8f6ef;
+  color: #2f3a31;
+  cursor: pointer;
+}
+.mission {
+  background: #fffdf7;
+  border-radius: 24px;
+  padding: 24px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 2px 8px rgba(60, 60, 40, 0.06);
+}
+.missionIcon {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: #f6dccf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.missionTitle {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 0;
+}
+.note {
+  background: #e4ecf4;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #4a5a6a;
+}
+.upcoming {
+  background: #f6dccf;
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.error {
+  background: #fbe9e5;
+  color: #a2412d;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  margin: 0;
+}

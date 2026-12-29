@@ -1,26 +1,23 @@
 "use client";
 
 // จอเด็ก: เล่นนิทานทีละฉากพร้อมเสียงอ่าน และหยุดจอเมื่อจบตอน
-// (S2-03, S2-04, S2-05 ส่วนแรก, FR-03, FR-04, Figma ภาพที่ 15–16)
+// (S2-03, S2-04, S2-05, S3-04, S3-05, FR-03, FR-04, FR-06, Figma ภาพที่ 15–16)
+// จบตอนแล้วส่ง part:ended ไปที่มือถือผู้ปกครอง และเล่นตอนต่อไปเมื่อได้รับ mission:confirm เท่านั้น
+// จอเด็กไม่มีปุ่มให้เด็กกดเล่นต่อเอง
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useReducer, useRef, useState } from "react";
+import { useParams } from "next/navigation";
+import { useEffect, useReducer, useRef, useState } from "react";
 import styles from "@/components/kid.module.css";
 import { KidBar } from "@/components/KidBar";
+import { useKidRoom } from "@/components/KidRoom";
+import { PairingCard } from "@/components/PairingCard";
 import { Owl } from "@/components/Owl";
 import { api, fileUrl, type PlayableStory } from "@/lib/api";
 import { initialState, playerReducer, type PlayerEvent, type PlayerState } from "@/lib/player";
+import { send, type PartEndedPayload } from "@/lib/socket";
 import { useUser } from "@/lib/useUser";
 
 export default function PlayStoryPage() {
-  return (
-    <Suspense>
-      <PlayStory />
-    </Suspense>
-  );
-}
-
-function PlayStory() {
   const { childId, storyId } = useParams<{ childId: string; storyId: string }>();
   const { user } = useUser();
   const [story, setStory] = useState<PlayableStory | null>(null);
@@ -37,7 +34,7 @@ function PlayStory() {
     <main className={styles.screen}>
       <div className={styles.frame}>
         {error && <p className={styles.error}>{error}</p>}
-        {story && <Player story={story} backHref={`/play/${childId}`} />}
+        {story && <Player key={story.id} story={story} backHref={`/play/${childId}`} />}
       </div>
     </main>
   );
@@ -48,8 +45,7 @@ function Player({ story, backHref }: { story: PlayableStory; backHref: string })
   const [state, dispatch] = useReducer((s: PlayerState, e: PlayerEvent) => playerReducer(shape, s, e), shape, initialState);
   const audio = useRef<HTMLAudioElement>(null);
   const [needTap, setNeedTap] = useState(false);
-  // ?dev=1 แสดงปุ่มจำลองคำสั่งจากมือถือ ใช้ทดสอบจนกว่าจะเชื่อม Socket.IO ใน Sprint 3
-  const dev = useSearchParams().get("dev") === "1";
+  const room = useKidRoom();
 
   const part = state.status === "finished" ? null : story.parts[state.part];
   const sceneIndex = state.status === "playing" || state.status === "paused" ? state.scene : -1;
@@ -57,6 +53,9 @@ function Player({ story, backHref }: { story: PlayableStory; backHref: string })
 
   // เปลี่ยนเสียงตามฉาก หรือเสียงภารกิจตอนหยุดรอ
   const src = scene ? fileUrl(scene.audioUrl) : state.status === "waitingMission" && part ? fileUrl(part.mission.voiceUrl) : "";
+  // ฉากหรือหน้าภารกิจที่กำลังแสดง ใช้แยกว่า "เริ่มฉากใหม่" หรือ "เล่นต่อหลังหยุด"
+  const audioKey = scene ? `scene-${scene.id}` : state.status === "waitingMission" ? `mission-${part?.id}` : "";
+  const lastAudioKey = useRef("");
   useEffect(() => {
     const el = audio.current;
     if (!el) return;
@@ -68,15 +67,73 @@ function Player({ story, backHref }: { story: PlayableStory; backHref: string })
       el.pause();
       return;
     }
-    if (el.getAttribute("src") !== src) el.src = src;
-    else el.currentTime = 0; // ฉากใหม่ที่ใช้ไฟล์เสียงเดียวกัน ให้เล่นใหม่ตั้งแต่ต้น
+    if (lastAudioKey.current !== audioKey) {
+      // ฉากใหม่: เล่นตั้งแต่ต้น (แม้จะใช้ไฟล์เสียงเดียวกับฉากก่อน) ถ้าแค่เล่นต่อหลังหยุด ให้เล่นต่อจากจุดเดิม
+      lastAudioKey.current = audioKey;
+      // ไฟล์เดิมที่เคยโหลดไม่สำเร็จ ให้โหลดใหม่ จะได้เข้า onError และข้ามฉากได้เหมือนเดิม
+      if (el.getAttribute("src") !== src || el.error) el.src = src;
+      else el.currentTime = 0;
+    }
     el.play()
       .then(() => setNeedTap(false))
       // เบราว์เซอร์ไม่ให้เล่นเสียงเองจนกว่าจะแตะจอ 1 ครั้ง (ถ้าไฟล์เสียงเสีย onError จัดการแทน)
       .catch((err: DOMException) => setNeedTap(err.name === "NotAllowedError"));
     // เล่นใหม่ทุกครั้งที่เปลี่ยนฉากหรือเปลี่ยนสถานะ แม้ไฟล์เสียงจะเป็นไฟล์เดียวกัน
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene?.id, state.status, src]);
+  }, [audioKey, state.status, src]);
+
+  // ---------- เชื่อมกับมือถือผู้ปกครองผ่าน Socket.IO ----------
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  // แจ้งมือถือว่ากำลังเล่นนิทานเรื่องนี้ (ถ้ามือถือเป็นคนเลือกนิทาน ก็แค่ยืนยันซ้ำ)
+  useEffect(() => {
+    if (room.socket) send(room.socket, "story:start", { storyId: story.id });
+  }, [room.socket, story.id]);
+
+  // จบตอน: ส่งภารกิจไปให้มือถือ (Flow 3 ข้อ 2)
+  function partEndedPayload(index: number): PartEndedPayload {
+    const p = story.parts[index];
+    return {
+      storyId: story.id,
+      partId: p.id,
+      partNo: p.orderNo,
+      partCount: story.parts.length,
+      mission: { id: p.mission.id, title: p.mission.title, iconUrl: p.mission.iconUrl, voiceUrl: p.mission.voiceUrl },
+    };
+  }
+  const waitingPart = state.status === "waitingMission" ? state.part : -1;
+  useEffect(() => {
+    if (room.socket && waitingPart >= 0) send(room.socket, "part:ended", partEndedPayload(waitingPart));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.socket, waitingPart]);
+
+  // รับคำสั่งจากมือถือ
+  useEffect(() => {
+    const socket = room.socket;
+    if (!socket) return;
+    const onConfirm = ({ partId }: { partId: number }) => {
+      const s = stateRef.current;
+      // ปลดล็อกเฉพาะตอนที่หยุดรอภารกิจของตอนนั้นอยู่จริง (TC-12)
+      if (s.status === "waitingMission" && story.parts[s.part]?.id === partId) dispatch({ type: "UNLOCK" });
+    };
+    const onPause = ({ paused }: { paused: boolean }) => dispatch({ type: paused ? "PAUSE" : "RESUME" });
+    // มือถือเพิ่งเชื่อมต่อ (หรือเชื่อมใหม่) ส่งสถานะปัจจุบันให้มือถือรู้
+    const onPhoneJoined = () => {
+      send(socket, "story:start", { storyId: story.id });
+      const s = stateRef.current;
+      if (s.status === "waitingMission") send(socket, "part:ended", partEndedPayload(s.part));
+    };
+    socket.on("mission:confirm", onConfirm);
+    socket.on("story:pause", onPause);
+    socket.on("room:join", onPhoneJoined);
+    return () => {
+      socket.off("mission:confirm", onConfirm);
+      socket.off("story:pause", onPause);
+      socket.off("room:join", onPhoneJoined);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.socket, story]);
 
   function onAudioEnded() {
     if (state.status === "playing") dispatch({ type: "SCENE_ENDED" });
@@ -119,7 +176,7 @@ function Player({ story, backHref }: { story: PlayableStory; backHref: string })
       )}
 
       {state.status === "waitingMission" && part && (
-        <div className={styles.calm}>
+        <div className={styles.calm} data-testid="waiting-mission">
           <Owl size={96} />
           <div className={styles.missionIcon}>
             ⭐
@@ -128,6 +185,7 @@ function Player({ story, backHref }: { story: PlayableStory; backHref: string })
           <p className={styles.hint}>ภารกิจท้ายตอน</p>
           <p className={styles.missionTitle}>{part.mission.title}</p>
           <p className={styles.hint}>ทำเสร็จแล้วบอกผู้ปกครองนะ ผู้ปกครองจะกดยืนยันให้เล่นตอนต่อไป</p>
+          {room.roomCode && !room.phoneConnected && <PairingCard roomCode={room.roomCode} compact />}
         </div>
       )}
 
@@ -142,21 +200,6 @@ function Player({ story, backHref }: { story: PlayableStory; backHref: string })
         </div>
       )}
 
-      {dev && (
-        <div className={styles.devBox}>
-          โหมดทดสอบ (แทนมือถือผู้ปกครอง):
-          <button type="button" onClick={() => dispatch({ type: "UNLOCK" })}>
-            ยืนยันภารกิจ
-          </button>
-          <button type="button" onClick={() => dispatch({ type: state.status === "paused" ? "RESUME" : "PAUSE" })}>
-            หยุด/เล่นต่อ
-          </button>
-          <button type="button" onClick={() => dispatch({ type: "SCENE_ENDED" })}>
-            ข้ามฉาก
-          </button>
-          <span>สถานะ: {state.status}</span>
-        </div>
-      )}
     </>
   );
 }

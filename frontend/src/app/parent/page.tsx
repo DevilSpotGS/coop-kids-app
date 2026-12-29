@@ -74,6 +74,11 @@ export default function ParentHome() {
             เปิดจอเด็ก (เลือกโปรไฟล์และฟังนิทาน)
           </Link>
         )}
+        {children && children.length > 0 && (
+          <Link href="/remote" className={styles.textButton} style={{ textAlign: "center", padding: 12 }}>
+            📱 ใช้มือถือนี้ควบคุมจอเด็ก
+          </Link>
+        )}
       </div>
     </main>
   );
