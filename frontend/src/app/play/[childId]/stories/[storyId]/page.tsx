@@ -13,7 +13,7 @@ import { useKidRoom } from "@/components/KidRoom";
 import { PairingCard } from "@/components/PairingCard";
 import { Owl } from "@/components/Owl";
 import { api, fileUrl, type PlayableStory } from "@/lib/api";
-import { initialState, playerReducer, type PlayerEvent, type PlayerState } from "@/lib/player";
+import { initialState, playerReducer, restoreState, type PlayerEvent, type PlayerState } from "@/lib/player";
 import { send, type PartEndedPayload } from "@/lib/socket";
 import { useUser } from "@/lib/useUser";
 
@@ -34,15 +34,28 @@ export default function PlayStoryPage() {
     <main className={styles.screen}>
       <div className={styles.frame}>
         {error && <p className={styles.error}>{error}</p>}
-        {story && <Player key={story.id} story={story} backHref={`/play/${childId}`} />}
+        {story && <Player key={story.id} story={story} backHref={`/play/${childId}`} progressKey={`progress:${childId}:${story.id}`} />}
       </div>
     </main>
   );
 }
 
-function Player({ story, backHref }: { story: PlayableStory; backHref: string }) {
+function Player({ story, backHref, progressKey }: { story: PlayableStory; backHref: string; progressKey: string }) {
   const shape = story.parts.map((p) => p.scenes.length);
-  const [state, dispatch] = useReducer((s: PlayerState, e: PlayerEvent) => playerReducer(shape, s, e), shape, initialState);
+  // เปิดเรื่องเดิมซ้ำภายใน 30 นาที (เช่น รีเฟรชหน้า หรือหลุดการเชื่อมต่อ) เล่นต่อจากตอนและฉากเดิม (S3-06)
+  const [state, dispatch] = useReducer(
+    (s: PlayerState, e: PlayerEvent) => playerReducer(shape, s, e),
+    shape,
+    (sh) => restoreState(sh, readProgress(progressKey), Date.now()) ?? initialState(sh),
+  );
+  useEffect(() => {
+    try {
+      if (state.status === "finished") sessionStorage.removeItem(progressKey);
+      else sessionStorage.setItem(progressKey, JSON.stringify({ state, savedAt: Date.now() }));
+    } catch {
+      // เบราว์เซอร์ไม่ให้บันทึก (เช่น โหมดส่วนตัวบางแบบ) ก็แค่เล่นต่อจากจุดเดิมไม่ได้
+    }
+  }, [state, progressKey]);
   const audio = useRef<HTMLAudioElement>(null);
   const [needTap, setNeedTap] = useState(false);
   const room = useKidRoom();
@@ -87,8 +100,11 @@ function Player({ story, backHref }: { story: PlayableStory; backHref: string })
   stateRef.current = state;
 
   // แจ้งมือถือว่ากำลังเล่นนิทานเรื่องนี้ (ถ้ามือถือเป็นคนเลือกนิทาน ก็แค่ยืนยันซ้ำ)
+  // ถ้าเล่นต่อจากจุดเดิมแล้วหยุดค้างไว้ ส่ง paused ไปด้วย มือถือจะได้แสดงปุ่มเล่นต่อ
+  const startPayload = () => ({ storyId: story.id, paused: stateRef.current.status === "paused" });
   useEffect(() => {
-    if (room.socket) send(room.socket, "story:start", { storyId: story.id });
+    if (room.socket) send(room.socket, "story:start", startPayload());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.socket, story.id]);
 
   // จบตอน: ส่งภารกิจไปให้มือถือ (Flow 3 ข้อ 2)
@@ -102,6 +118,12 @@ function Player({ story, backHref }: { story: PlayableStory; backHref: string })
       mission: { id: p.mission.id, title: p.mission.title, iconUrl: p.mission.iconUrl, voiceUrl: p.mission.voiceUrl },
     };
   }
+  // เริ่มฟังตอนใหม่: แจ้งเซิร์ฟเวอร์ให้บันทึก listen_logs (S4-05) ส่งซ้ำหลังรีเฟรชได้ เซิร์ฟเวอร์ไม่บันทึกซ้ำ
+  const listeningPart = state.status === "playing" || state.status === "paused" ? state.part : -1;
+  useEffect(() => {
+    if (room.socket && listeningPart >= 0) send(room.socket, "part:start", { storyId: story.id, partId: story.parts[listeningPart].id });
+  }, [room.socket, listeningPart, story]);
+
   const waitingPart = state.status === "waitingMission" ? state.part : -1;
   useEffect(() => {
     if (room.socket && waitingPart >= 0) send(room.socket, "part:ended", partEndedPayload(waitingPart));
@@ -118,16 +140,22 @@ function Player({ story, backHref }: { story: PlayableStory; backHref: string })
       if (s.status === "waitingMission" && story.parts[s.part]?.id === partId) dispatch({ type: "UNLOCK" });
     };
     const onPause = ({ paused }: { paused: boolean }) => dispatch({ type: paused ? "PAUSE" : "RESUME" });
+    // จบเรื่องแล้ว ผู้ปกครองสั่งเริ่มเรื่องเดิมอีกรอบจากมือถือ
+    const onStart = ({ storyId }: { storyId: number }) => {
+      if (storyId === story.id && stateRef.current.status === "finished") dispatch({ type: "RESTART" });
+    };
     // มือถือเพิ่งเชื่อมต่อ (หรือเชื่อมใหม่) ส่งสถานะปัจจุบันให้มือถือรู้
     const onPhoneJoined = () => {
-      send(socket, "story:start", { storyId: story.id });
+      send(socket, "story:start", startPayload());
       const s = stateRef.current;
       if (s.status === "waitingMission") send(socket, "part:ended", partEndedPayload(s.part));
     };
     socket.on("mission:confirm", onConfirm);
     socket.on("story:pause", onPause);
     socket.on("room:join", onPhoneJoined);
+    socket.on("story:start", onStart);
     return () => {
+      socket.off("story:start", onStart);
       socket.off("mission:confirm", onConfirm);
       socket.off("story:pause", onPause);
       socket.off("room:join", onPhoneJoined);
@@ -202,4 +230,13 @@ function Player({ story, backHref }: { story: PlayableStory; backHref: string })
 
     </>
   );
+}
+
+function readProgress(key: string): unknown {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
 }

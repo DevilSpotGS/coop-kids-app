@@ -4,6 +4,7 @@
 // - เลือกนิทานแล้วกดเริ่ม (story:start)
 // - ระหว่างเล่น หยุดหรือเล่นต่อได้ (story:pause)
 // - จบตอนแล้วได้รับภารกิจ (part:ended) กดยืนยันเมื่อลูกทำเสร็จ (mission:confirm) จอเด็กจึงเล่นตอนต่อไป
+// - เห็นเวลาที่เหลือของรอบ กดจบรอบเองได้ (session:end) และเห็นสรุปเมื่อจบรอบ (S4-04, Flow 3 ข้อ 5)
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +12,7 @@ import type { Socket } from "socket.io-client";
 import { Avatar } from "@/components/Avatar";
 import styles from "@/components/remote.module.css";
 import { api, fileUrl, type Child, type StoryCard } from "@/lib/api";
-import { openSocket, send, type JoinAck, type PartEndedPayload } from "@/lib/socket";
+import { openSocket, send, type JoinAck, type PartEndedPayload, type SessionEndPayload, type SessionStartPayload } from "@/lib/socket";
 import { useUser } from "@/lib/useUser";
 
 export default function RemoteControl() {
@@ -29,6 +30,17 @@ export default function RemoteControl() {
   const [paused, setPaused] = useState(false);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState("");
+  // จอเด็กหลุดการเชื่อมต่อ (เช่น รีเฟรชหน้า เน็ตหลุด) รอจอเด็กกลับเข้าห้อง (S3-06)
+  const [kidAway, setKidAway] = useState(false);
+  // รอบการใช้งาน: เวลาสิ้นสุดของรอบที่กำลังเล่น และสรุปเมื่อจบรอบ
+  const [endsAt, setEndsAt] = useState<Date | null>(null);
+  const [summary, setSummary] = useState<SessionEndPayload | null>(null);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -49,7 +61,11 @@ export default function RemoteControl() {
       api<{ child: Child }>(`/api/children/${ack.childId}`).then((d) => setChild(d.child)).catch(() => undefined);
     });
     socket.on("disconnect", () => setConnected(false));
-    socket.on("story:start", ({ storyId }: { storyId: number }) => {
+    socket.on("room:leave", ({ role }: { role: string }) => {
+      if (role === "kid") setKidAway(true);
+    });
+    socket.on("room:join", () => setKidAway(false));
+    socket.on("story:start", ({ storyId, paused: kidPaused }: { storyId: number; paused?: boolean }) => {
       // เริ่มรอบใหม่: ล้างความคืบหน้าของรอบก่อน
       // (ถ้าเป็นการเชื่อมใหม่ระหว่างรอภารกิจ จอเด็กจะส่ง part:ended ตามมาทันที มือถือจึงได้ภารกิจคืน)
       setPlayingId(storyId);
@@ -57,8 +73,26 @@ export default function RemoteControl() {
       setMission(null);
       setSelected(storyId);
       setFinished(false);
-      setPaused(false);
+      setPaused(Boolean(kidPaused));
+      setKidAway(false);
     });
+    socket.on("session:start", (p: SessionStartPayload) => {
+      setEndsAt(new Date(p.endsAt));
+      setSummary(null);
+      setNow(Date.now());
+    });
+    const onOver = (p: SessionEndPayload) => {
+      setSummary(p);
+      setEndsAt(null);
+      setPlayingId(null);
+      setMission(null);
+      setLastPart(null);
+      setPaused(false);
+      setFinished(false);
+      setConfirmEnd(false);
+    };
+    socket.on("session:timeout", onOver);
+    socket.on("session:end", onOver);
     socket.on("part:ended", (p: PartEndedPayload) => {
       setPlayingId(p.storyId);
       setMission(p);
@@ -86,6 +120,12 @@ export default function RemoteControl() {
       if (mission.partNo >= mission.partCount) setFinished(true);
       setMission(null);
     }
+  }
+
+  async function endSession() {
+    if (!confirmEnd) return setConfirmEnd(true);
+    setConfirmEnd(false);
+    await command("session:end", {});
   }
 
   async function togglePause() {
@@ -128,10 +168,45 @@ export default function RemoteControl() {
             </span>
           </div>
         )}
+        {endsAt && !summary && (
+          <p className={styles.muted} style={{ textAlign: "center" }} data-testid="time-left">
+            ⏱ เหลือเวลาดูจออีก {Math.max(0, Math.ceil((endsAt.getTime() - now) / 60_000))} นาที
+          </p>
+        )}
         {error && <p className={styles.error}>{error}</p>}
+        {kidAway && (
+          <p className={styles.note} data-testid="kid-away">
+            📺 จอของลูกหลุดการเชื่อมต่อ กำลังรอให้กลับมา นิทานจะเล่นต่อจากจุดเดิม
+          </p>
+        )}
 
-        {/* ---------- ยืนยันภารกิจ (Figma ภาพที่ 22) ---------- */}
-        {mission ? (
+        {/* ---------- สรุปเมื่อจบรอบ (Flow 3 ข้อ 5) ---------- */}
+        {summary ? (
+          <>
+            <h1 className={styles.title} data-testid="session-summary" data-reason={summary.reason}>
+              {summary.reason === "timeout" ? "ครบเวลาดูจอแล้ว" : summary.reason === "story_end" ? "ฟังนิทานจบแล้ว 🎉" : "จบรอบนี้แล้ว"}
+            </h1>
+            <div className={styles.card}>
+              <p className={styles.muted}>รอบนี้ใช้จอไป</p>
+              <strong style={{ fontSize: 28 }}>{summary.minutes} นาที</strong>
+              <p className={styles.section}>ภารกิจที่ลูกทำ ({summary.missions.length})</p>
+              {summary.missions.length === 0 && <p className={styles.muted}>ยังไม่มีภารกิจที่ยืนยันในรอบนี้</p>}
+              {summary.missions.map((m, i) => (
+                <p key={i} style={{ margin: 0 }}>
+                  ✓ {m}
+                </p>
+              ))}
+            </div>
+            <div className={styles.note}>จอของลูกแสดงหน้าพักแล้ว ชวนลูกไปพักสายตาและทำกิจกรรมอื่นกันนะ</div>
+            <div className={styles.bottom}>
+              <div className={styles.bottomInner}>
+                <button className={styles.secondary} type="button" onClick={() => setSummary(null)}>
+                  เริ่มรอบใหม่
+                </button>
+              </div>
+            </div>
+          </>
+        ) : mission ? (
           <>
             <h1 className={styles.title}>ยืนยันภารกิจ</h1>
             <p className={styles.muted} style={{ textAlign: "center" }}>
@@ -177,6 +252,9 @@ export default function RemoteControl() {
               <div className={styles.bottomInner}>
                 <button className={paused ? styles.button : styles.secondary} type="button" onClick={togglePause}>
                   {paused ? "▶ เล่นต่อ" : "⏸ หยุดนิทาน"}
+                </button>
+                <button className={styles.secondary} type="button" onClick={endSession} onBlur={() => setConfirmEnd(false)}>
+                  {confirmEnd ? "แตะอีกครั้งเพื่อจบรอบ" : "■ จบรอบนี้"}
                 </button>
               </div>
             </div>

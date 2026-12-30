@@ -2,7 +2,7 @@
 import { z } from "zod";
 
 // ไฟล์ต้องเป็นไฟล์ที่อัปโหลดเข้าระบบ (/uploads/...), ไฟล์ตัวอย่างของหน้าเว็บ (/media/... ที่ seed ใช้) หรือ URL แบบ http(s)
-const fileUrl = z
+export const fileUrl = z
   .string()
   .trim()
   .max(255, "ที่อยู่ไฟล์ยาวเกิน 255 ตัวอักษร")

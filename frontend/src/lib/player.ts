@@ -15,7 +15,8 @@ export type PlayerEvent =
   | { type: "SCENE_ENDED" } // เสียงอ่านของฉากปัจจุบันเล่นจบ
   | { type: "UNLOCK" } // ผู้ปกครองยืนยันว่าเด็กทำภารกิจแล้ว (mission:confirm)
   | { type: "PAUSE" } // ผู้ปกครองกดหยุดนิทานชั่วคราว (story:pause)
-  | { type: "RESUME" };
+  | { type: "RESUME" }
+  | { type: "RESTART" }; // ผู้ปกครองสั่งเริ่มเรื่องเดิมใหม่หลังจบเรื่อง
 
 // จำนวนฉากในแต่ละตอน เช่น [3, 2, 4] คือ 3 ตอน ตอนแรกมี 3 ฉาก
 export type StoryShape = number[];
@@ -41,5 +42,38 @@ export function playerReducer(shape: StoryShape, state: PlayerState, event: Play
       return state.status === "playing" ? { ...state, status: "paused" } : state;
     case "RESUME":
       return state.status === "paused" ? { ...state, status: "playing" } : state;
+    case "RESTART":
+      return state.status === "finished" ? initialState(shape) : state;
+  }
+}
+
+// ---------- เล่นต่อจากจุดเดิม (S3-06, Flow 4) ----------
+// จอเด็กบันทึกสถานะไว้ในเบราว์เซอร์ เมื่อรีเฟรชหน้าหรือกลับมาเปิดเรื่องเดิมภายในเวลาที่กำหนด จะเล่นต่อจากตอนและฉากเดิม
+
+export const RESUME_WITHIN_MINUTES = 30;
+
+export type SavedProgress = { state: PlayerState; savedAt: number };
+
+// ตรวจข้อมูลที่บันทึกไว้ว่ายังใช้ได้กับนิทานเรื่องนี้ (เผื่อผู้ดูแลแก้ตอนหรือฉากไปแล้ว) คืน null ถ้าใช้ไม่ได้
+export function restoreState(shape: StoryShape, saved: unknown, now: number): PlayerState | null {
+  if (!saved || typeof saved !== "object") return null;
+  const { state, savedAt } = saved as Partial<SavedProgress>;
+  if (typeof savedAt !== "number" || now - savedAt > RESUME_WITHIN_MINUTES * 60_000 || now < savedAt) return null;
+  if (!state || typeof state !== "object") return null;
+  const s = state as Record<string, unknown>;
+  const validPart = (p: unknown): p is number => Number.isInteger(p) && (p as number) >= 0 && (p as number) < shape.length;
+  switch (s.status) {
+    case "playing":
+    case "paused": {
+      if (!validPart(s.part)) return null;
+      const scene = s.scene;
+      if (!Number.isInteger(scene) || (scene as number) < 0 || (scene as number) >= shape[s.part]) return null;
+      return { status: s.status, part: s.part, scene: scene as number };
+    }
+    case "waitingMission":
+      return validPart(s.part) ? { status: "waitingMission", part: s.part } : null;
+    default:
+      // จบเรื่องแล้ว หรือข้อมูลผิดรูปแบบ เริ่มเรื่องใหม่
+      return null;
   }
 }

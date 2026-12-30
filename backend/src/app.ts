@@ -2,10 +2,12 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
+import { prismaMissionRepository, type MissionRepository } from "./repositories/missions.js";
 import { prismaChildRepository, type ChildRepository } from "./repositories/children.js";
 import { prismaParentRepository, type ParentRepository } from "./repositories/parents.js";
 import { prismaRoomRepository, type RoomRepository } from "./repositories/rooms.js";
 import { prismaStoryRepository, type StoryRepository } from "./repositories/stories.js";
+import { adminMissionsRouter } from "./routes/adminMissions.js";
 import { adminStoriesRouter } from "./routes/adminStories.js";
 import { storiesRouter } from "./routes/stories.js";
 import { authRouter } from "./routes/auth.js";
@@ -19,6 +21,7 @@ export type AppDeps = {
   children?: ChildRepository;
   stories?: StoryRepository;
   rooms?: RoomRepository;
+  missions?: MissionRepository;
   now?: () => Date;
 };
 
@@ -43,6 +46,7 @@ export function createApp(deps: AppDeps = {}) {
   const stories = deps.stories ?? prismaStoryRepository;
   app.use("/api/stories", storiesRouter(stories));
   app.use("/api/admin", adminStoriesRouter(stories));
+  app.use("/api/admin", adminMissionsRouter(deps.missions ?? prismaMissionRepository));
   app.use("/api/uploads", uploadsRouter());
   // ไฟล์ภาพและเสียงที่อัปโหลดแล้ว เปิดดูได้ที่ /uploads/<ชื่อไฟล์>
   app.use("/uploads", express.static(uploadDir(), { fallthrough: false, maxAge: "7d" }));

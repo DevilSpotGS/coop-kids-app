@@ -210,15 +210,21 @@ describe("คำสั่งระหว่างจอเด็กกับม�
     await new Promise((r) => server.close(r));
   });
 
+  // เปิดการเชื่อมต่อใหม่ของผู้ปกครอง id 2 (ลูก id 1 เป็นของผู้ปกครองคนนี้)
+  function socketOf(auth: Record<string, unknown>) {
+    const s = connect(url, { auth, transports: ["websocket"], extraHeaders: { cookie: cookie(2) }, reconnection: false });
+    sockets.push(s);
+    return s;
+  }
+  function open(auth: Record<string, unknown>) {
+    const s = socketOf(auth);
+    return new Promise<Socket>((resolve, reject) => {
+      s.once("connect", () => resolve(s));
+      s.once("connect_error", reject);
+    });
+  }
+
   async function pair() {
-    const open = (auth: Record<string, unknown>) => {
-      const s = connect(url, { auth, transports: ["websocket"], extraHeaders: { cookie: cookie(2) }, reconnection: false });
-      sockets.push(s);
-      return new Promise<Socket>((resolve, reject) => {
-        s.once("connect", () => resolve(s));
-        s.once("connect_error", reject);
-      });
-    };
     const kid = await open({ role: "kid", roomCode: "222222" });
     const phone = await open({});
     await phone.timeout(2000).emitWithAck("room:join", { roomCode: "222222" });
@@ -277,5 +283,49 @@ describe("คำสั่งระหว่างจอเด็กกับม�
     sockets.push(stranger);
     await new Promise((r) => stranger.once("connect", r));
     expect(await send(stranger, "story:start", { storyId: 1 })).toMatchObject({ ok: false, error: "ยังไม่ได้เชื่อมต่อกับจอ" });
+  });
+
+  // ---------- S3-06 หลุดการเชื่อมต่อแล้วเชื่อมใหม่ (Flow 4) ----------
+  it("จอเด็กหลุด มือถือได้รับแจ้ง และเมื่อจอเด็กกลับเข้าห้อง ทั้งสองฝั่งเชื่อมกันต่อได้", async () => {
+    const { kid, phone } = await pair();
+    const phoneLeft = next(phone, "room:leave");
+    kid.disconnect();
+    expect(await phoneLeft).toEqual({ role: "kid" });
+
+    // จอเด็กรีเฟรชหน้า แล้วเชื่อมด้วยรหัสห้องเดิม
+    const phoneJoined = next(phone, "room:join");
+    const kid2 = socketOf({ role: "kid", roomCode: "222222" });
+    const kidJoined = next(kid2, "room:join");
+    expect(await kidJoined).toEqual({ roomCode: "222222", connected: true });
+    expect(await phoneJoined).toEqual({ roomCode: "222222", connected: true });
+
+    // จอเด็กส่งสถานะล่าสุด (รอภารกิจ) ให้มือถือได้ตามเดิม
+    const phoneGot = next<PartEndedPayload>(phone, "part:ended");
+    expect(await send(kid2, "part:ended", ended)).toEqual({ ok: true });
+    expect((await phoneGot).partId).toBe(10);
+  });
+
+  it("มือถือหลุด จอเด็กได้รับแจ้ง และมือถือกลับเข้าห้องเดิมได้", async () => {
+    const { kid, phone } = await pair();
+    const kidLeft = next(kid, "room:leave");
+    phone.disconnect();
+    expect(await kidLeft).toEqual({ role: "parent" });
+
+    const kidJoined = next(kid, "room:join");
+    const phone2 = await open({});
+    expect(await phone2.timeout(2000).emitWithAck("room:join", { roomCode: "222222" })).toMatchObject({ ok: true });
+    await kidJoined;
+    const kidGot = next(kid, "mission:confirm");
+    await send(phone2, "mission:confirm", { partId: 10 });
+    expect(await kidGot).toEqual({ partId: 10 });
+  });
+
+  it("จอเด็กที่ยังไม่มีมือถือเชื่อมอยู่ กลับเข้าห้องแล้วไม่ได้รับแจ้งว่าเชื่อมต่อแล้ว", async () => {
+    const kid = socketOf({ role: "kid", roomCode: "222222" });
+    let joined = false;
+    kid.on("room:join", () => (joined = true));
+    await new Promise((r) => kid.once("connect", r));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(joined).toBe(false);
   });
 });

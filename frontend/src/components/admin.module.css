@@ -161,6 +161,10 @@
   color: #a2412d;
   cursor: pointer;
 }
+.danger:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .form {
   display: flex;
   flex-direction: column;

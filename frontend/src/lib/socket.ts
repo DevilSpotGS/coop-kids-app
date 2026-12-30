@@ -4,6 +4,8 @@ import { API_URL } from "./api";
 
 export type MissionInfo = { id: number; title: string; iconUrl: string; voiceUrl: string };
 export type PartEndedPayload = { storyId: number; partId: number; partNo: number; partCount: number; mission: MissionInfo };
+export type SessionStartPayload = { endsAt: string; limitMin: number };
+export type SessionEndPayload = { reason: "timeout" | "parent_end" | "story_end"; minutes: number; missions: string[] };
 export type CommandAck = { ok: true } | { ok: false; error: string };
 export type JoinAck = { ok: true; roomCode: string; childId: number } | { ok: false; error: string };
 

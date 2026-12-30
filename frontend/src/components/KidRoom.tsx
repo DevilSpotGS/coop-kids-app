@@ -6,7 +6,8 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Socket } from "socket.io-client";
 import { api } from "@/lib/api";
-import { openSocket } from "@/lib/socket";
+import { openSocket, type SessionEndPayload } from "@/lib/socket";
+import { RestScreen } from "./RestScreen";
 import { useUser } from "@/lib/useUser";
 
 type KidRoom = {
@@ -14,9 +15,12 @@ type KidRoom = {
   phoneConnected: boolean;
   socket: Socket | null;
   error: string;
+  // รอบการใช้งานจบแล้ว (ครบเวลา ผู้ปกครองกดจบ หรือฟังจบเรื่อง) จอเด็กแสดงหน้าพักแทนทุกหน้า (S4-04)
+  sessionOver: SessionEndPayload | null;
 };
 
-const Ctx = createContext<KidRoom>({ roomCode: null, phoneConnected: false, socket: null, error: "" });
+const EMPTY: KidRoom = { roomCode: null, phoneConnected: false, socket: null, error: "", sessionOver: null };
+const Ctx = createContext<KidRoom>(EMPTY);
 export const useKidRoom = () => useContext(Ctx);
 
 const storageKey = (childId: string) => `kid-room:${childId}`;
@@ -30,7 +34,7 @@ export function KidRoomProvider({ children }: { children: ReactNode }) {
   const routerRef = useRef(router);
   routerRef.current = router;
   const { user } = useUser();
-  const [state, setState] = useState<KidRoom>({ roomCode: null, phoneConnected: false, socket: null, error: "" });
+  const [state, setState] = useState<KidRoom>(EMPTY);
 
   useEffect(() => {
     if (!user) return;
@@ -46,8 +50,21 @@ export function KidRoomProvider({ children }: { children: ReactNode }) {
     function connect(roomCode: string, retried: boolean) {
       if (cancelled) return;
       socket = openSocket({ role: "kid", roomCode });
-      setState({ roomCode, phoneConnected: false, socket, error: "" });
+      setState({ ...EMPTY, roomCode, socket });
       socket.on("room:join", () => setState((s) => ({ ...s, phoneConnected: true })));
+      // เริ่มรอบใหม่ (ผู้ปกครองเริ่มจากมือถือ) ออกจากหน้าพัก
+      socket.on("session:start", () => setState((s) => ({ ...s, sessionOver: null })));
+      // จบรอบ: ล้างจุดที่ฟังค้างไว้ เพื่อไม่ให้เปิดนิทานแล้วเล่นต่อเองได้
+      const onOver = (payload: SessionEndPayload) => {
+        clearProgress(childId);
+        setState((s) => ({ ...s, sessionOver: payload }));
+      };
+      socket.on("session:timeout", onOver);
+      socket.on("session:end", onOver);
+      // มือถือหลุด (เช่น ปิดหน้าจอ) แสดงรหัสให้เชื่อมใหม่ (S3-06)
+      socket.on("room:leave", ({ role }: { role: string }) => {
+        if (role === "parent") setState((s) => ({ ...s, phoneConnected: false }));
+      });
       // ห้องเดิมใช้ไม่ได้แล้ว (เช่น ปิดไปแล้ว) สร้างห้องใหม่ 1 ครั้ง
       socket.on("room:error", async (message: string) => {
         socket?.disconnect();
@@ -79,5 +96,15 @@ export function KidRoomProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, childId]);
 
-  return <Ctx.Provider value={state}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={state}>{state.sessionOver ? <RestScreen reason={state.sessionOver.reason} /> : children}</Ctx.Provider>;
+}
+
+function clearProgress(childId: string) {
+  try {
+    Object.keys(sessionStorage)
+      .filter((k) => k.startsWith(`progress:${childId}:`))
+      .forEach((k) => sessionStorage.removeItem(k));
+  } catch {
+    // ไม่มี sessionStorage ก็ไม่มีอะไรต้องล้าง
+  }
 }

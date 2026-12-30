@@ -100,3 +100,64 @@ test("พิมพ์รหัสผิด หรือรหัสของค�
   await expect(kid.getByTestId("phone-connected")).toBeHidden();
   await other.context().close();
 });
+
+test("จอเด็กรีเฟรชหน้าหรือมือถือรีเฟรชหน้า นิทานเล่นต่อจากจุดเดิม (S3-06, Flow 4)", async () => {
+  const code = await openKidScreen();
+  await login(phone, PARENT_1);
+  await phone.goto(`/remote/${code}`);
+  await expect(phone.getByTestId("remote-status")).toContainText("เชื่อมต่อแล้ว");
+  await phone.getByRole("button", { name: /กระต่ายหาแครอท/ }).click();
+  await phone.getByRole("button", { name: "เริ่มเล่นนิทาน" }).click();
+  await expect(kid.getByTestId("waiting-mission")).toBeVisible({ timeout: 60_000 });
+  await expect(phone.getByTestId("mission-card")).toBeVisible();
+
+  // จอเด็กรีเฟรชระหว่างรอภารกิจ: ยังอยู่หน้ารอภารกิจตอนที่ 1 และมือถือยังเห็นภารกิจ
+  await kid.reload();
+  await expect(kid.getByTestId("waiting-mission")).toBeVisible();
+  await expect(kid.getByText("ตอนที่ 1 / 3")).toBeVisible();
+  await expect(kid.getByTestId("pairing-card")).toBeHidden();
+  await expect(phone.getByTestId("mission-card")).toBeVisible();
+  await expect(phone.getByTestId("kid-away")).toBeHidden();
+
+  // มือถือรีเฟรช: ได้ภารกิจที่รออยู่กลับมา แล้วกดยืนยันต่อได้
+  await phone.reload();
+  await expect(phone.getByTestId("mission-card")).toBeVisible();
+  await phone.getByRole("button", { name: /ปลดล็อกตอนต่อไป/ }).click();
+  await expect(kid.getByText("ตอนที่ 2 / 3")).toBeVisible();
+
+  // หยุดไว้แล้วจอเด็กรีเฟรช: ยังหยุดอยู่ที่ตอนที่ 2 และมือถือแสดงปุ่มเล่นต่อ
+  await phone.getByRole("button", { name: "หยุดนิทาน" }).click();
+  await kid.reload();
+  await expect(kid.getByText("ตอนที่ 2 / 3")).toBeVisible();
+  await expect(kid.getByText("พักนิทานสักครู่")).toBeVisible();
+  await expect(phone.getByRole("button", { name: "เล่นต่อ" })).toBeVisible();
+});
+
+test("ผู้ปกครองกดจบรอบ จอเด็กไปหน้าพัก มือถือเห็นสรุป และเริ่มรอบใหม่ได้ (S4-04, Flow 4)", async () => {
+  const code = await openKidScreen();
+  await login(phone, PARENT_1);
+  await phone.goto(`/remote/${code}`);
+  await phone.getByRole("button", { name: /กระต่ายหาแครอท/ }).click();
+  await phone.getByRole("button", { name: "เริ่มเล่นนิทาน" }).click();
+  await expect(kid).toHaveURL(/\/stories\/\d+$/);
+  await expect(phone.getByTestId("time-left")).toContainText("เหลือเวลาดูจออีก");
+
+  // กด 2 ครั้งเพื่อยืนยันการจบรอบ
+  await phone.getByRole("button", { name: "จบรอบนี้" }).click();
+  await phone.getByRole("button", { name: "แตะอีกครั้งเพื่อจบรอบ" }).click();
+  await expect(kid.getByTestId("rest-screen")).toHaveAttribute("data-reason", "parent_end");
+  await expect(phone.getByTestId("session-summary")).toHaveText("จบรอบนี้แล้ว");
+
+  // จอเด็กรีเฟรชหรือกดย้อนกลับ ก็ยังอยู่หน้าพัก
+  await kid.reload();
+  await expect(kid.getByTestId("rest-screen")).toBeVisible();
+  await kid.goto(`/play/${childId}`);
+  await expect(kid.getByTestId("rest-screen")).toBeVisible();
+
+  // ผู้ปกครองเริ่มรอบใหม่จากมือถือ
+  await phone.getByRole("button", { name: "เริ่มรอบใหม่" }).click();
+  await phone.getByRole("button", { name: /กระต่ายหาแครอท/ }).click();
+  await phone.getByRole("button", { name: "เริ่มเล่นนิทาน" }).click();
+  await expect(kid.getByTestId("rest-screen")).toBeHidden();
+  await expect(kid.getByText("ตอนที่ 1 / 3")).toBeVisible();
+});
